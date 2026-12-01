@@ -1,0 +1,251 @@
+EP.video = EP.video || {};
+EP.video.viewsCounter = EP.video.viewsCounter || {};
+
+EP.video.viewsCounter.interval = 60000;
+EP.video.viewsCounter.animationDuration = 700;
+EP.video.viewsCounter.value = null;
+EP.video.viewsCounter.timer = null;
+EP.video.viewsCounter.videoId = null;
+EP.video.viewsCounter.requestInFlight = false;
+EP.video.viewsCounter.eventsBound = false;
+EP.video.viewsCounter.lastRequestAt = 0;
+
+EP.video.viewsCounter.format = function(value) {
+    return String(Math.max(0, Math.round(value))).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+};
+
+EP.video.viewsCounter.formatShort = function(value) {
+    value = Math.max(0, Math.round(value));
+
+    if(value < 1000) {
+        return String(value);
+    }
+    if(value < 1000000) {
+        return Math.round(value / 1000) + 'K';
+    }
+
+    return Math.round(value / 1000000) + 'M';
+};
+
+EP.video.viewsCounter.setAccessibleLabel = function(element, value) {
+    var label = element.getAttribute('title');
+
+    element.setAttribute('aria-label', (label ? label + ': ' : '') + value);
+};
+
+EP.video.viewsCounter.finishAnimation = function(element, value) {
+    element.classList.remove('ep-view-counter-rolling');
+    element.textContent = value;
+    element.setAttribute('data-counter-text', value);
+    EP.video.viewsCounter.setAccessibleLabel(element, value);
+};
+
+EP.video.viewsCounter.animate = function(element, value) {
+    var oldValue = element.getAttribute('data-counter-text') || element.textContent.replace(/^\s+|\s+$/g, '');
+    var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var fragment;
+    var digitPosition = 0;
+    var maxDelay = 0;
+    var i;
+
+    value = String(value);
+    if(oldValue === value) {
+        EP.video.viewsCounter.setAccessibleLabel(element, value);
+        return;
+    }
+
+    if(reduceMotion) {
+        EP.video.viewsCounter.finishAnimation(element, value);
+        return;
+    }
+
+    fragment = document.createDocumentFragment();
+    if(oldValue.length !== value.length) {
+        var character = document.createElement('span');
+        var valueReel = document.createElement('span');
+        var oldNumber = document.createElement('span');
+        var newNumber = document.createElement('span');
+
+        character.className = 'ep-view-counter-character ep-view-counter-whole';
+        character.setAttribute('aria-hidden', 'true');
+        valueReel.className = 'ep-view-counter-reel';
+        oldNumber.textContent = oldValue;
+        newNumber.textContent = value;
+        valueReel.appendChild(oldNumber);
+        valueReel.appendChild(newNumber);
+        character.appendChild(valueReel);
+        fragment.appendChild(character);
+    } else {
+        for(i = value.length - 1; i >= 0; i--) {
+            if(/\d/.test(value.charAt(i))) {
+                digitPosition++;
+            }
+        }
+
+        for(i = 0; i < value.length; i++) {
+            var oldCharacter = oldValue.charAt(i);
+            var newCharacter = value.charAt(i);
+            var digitCharacter = document.createElement('span');
+
+            digitCharacter.className = 'ep-view-counter-character';
+            digitCharacter.setAttribute('aria-hidden', 'true');
+
+            if(/\d/.test(newCharacter)) {
+                digitPosition--;
+                digitCharacter.className += ' ep-view-counter-digit';
+
+                if(/\d/.test(oldCharacter) && oldCharacter !== newCharacter) {
+                    var delay = digitPosition * 35;
+                    var reel = document.createElement('span');
+                    var oldDigit = document.createElement('span');
+                    var newDigit = document.createElement('span');
+
+                    reel.className = 'ep-view-counter-reel';
+                    reel.style.transitionDelay = delay + 'ms';
+                    oldDigit.textContent = oldCharacter;
+                    newDigit.textContent = newCharacter;
+                    reel.appendChild(oldDigit);
+                    reel.appendChild(newDigit);
+                    digitCharacter.appendChild(reel);
+                    maxDelay = Math.max(maxDelay, delay);
+                } else {
+                    digitCharacter.textContent = newCharacter;
+                }
+            } else {
+                digitCharacter.className += ' ep-view-counter-separator';
+                digitCharacter.textContent = newCharacter;
+            }
+
+            fragment.appendChild(digitCharacter);
+        }
+    }
+
+    element.textContent = '';
+    element.appendChild(fragment);
+    element.setAttribute('data-counter-text', value);
+    EP.video.viewsCounter.setAccessibleLabel(element, value);
+
+    window.setTimeout(function() {
+        element.classList.add('ep-view-counter-rolling');
+    }, 20);
+
+    window.setTimeout(function() {
+        EP.video.viewsCounter.finishAnimation(element, value);
+    }, EP.video.viewsCounter.animationDuration + maxDelay + 80);
+};
+
+EP.video.viewsCounter.update = function(value) {
+    var fullCounter = document.getElementById('cinemaviews1');
+    var shortCounter = document.getElementById('cinemaviews2');
+    var menu = document.getElementById('uvpmenu');
+
+    value = parseInt(value, 10);
+    if(isNaN(value) || value < 0 || !fullCounter || !shortCounter) {
+        return;
+    }
+
+    if(EP.video.viewsCounter.value !== null && value < EP.video.viewsCounter.value) {
+        return;
+    }
+
+    EP.video.viewsCounter.value = value;
+    if(menu) {
+        menu.setAttribute('data-view-count', value);
+    }
+
+    EP.video.viewsCounter.animate(fullCounter, EP.video.viewsCounter.format(value));
+    EP.video.viewsCounter.animate(shortCounter, EP.video.viewsCounter.formatShort(value));
+};
+
+EP.video.viewsCounter.request = function(callback) {
+    var now = Date.now ? Date.now() : new Date().getTime();
+
+    if(
+        !EP.video.viewsCounter.isPageActive() ||
+        !EP.video.viewsCounter.videoId ||
+        EP.video.viewsCounter.requestInFlight ||
+        (EP.video.viewsCounter.lastRequestAt > 0 &&
+            now >= EP.video.viewsCounter.lastRequestAt &&
+            now - EP.video.viewsCounter.lastRequestAt < EP.video.viewsCounter.interval)
+    ) {
+        return;
+    }
+
+    EP.video.viewsCounter.lastRequestAt = now;
+    EP.video.viewsCounter.requestInFlight = true;
+    $.ajax({
+        url: '/video-views.php?videoId=' + encodeURIComponent(EP.video.viewsCounter.videoId),
+        dataType: 'json',
+        cache: false
+    }).done(function(response) {
+        if(
+            response &&
+            response.status === 'ok' &&
+            parseInt(response.videoId, 10) === EP.video.viewsCounter.videoId &&
+            !isNaN(parseInt(response.views, 10))
+        ) {
+            callback(parseInt(response.views, 10));
+        }
+    }).always(function() {
+        EP.video.viewsCounter.requestInFlight = false;
+    });
+};
+
+EP.video.viewsCounter.isPageActive = function() {
+    var visible = typeof document.visibilityState === 'undefined' || document.visibilityState === 'visible';
+    var focused = typeof document.hasFocus !== 'function' || document.hasFocus();
+
+    return visible && focused;
+};
+
+EP.video.viewsCounter.refresh = function() {
+    EP.video.viewsCounter.request(function(value) {
+        EP.video.viewsCounter.update(value);
+    });
+};
+
+EP.video.viewsCounter.init = function() {
+    var menu = document.getElementById('uvpmenu');
+    var fullCounter = document.getElementById('cinemaviews1');
+    var shortCounter = document.getElementById('cinemaviews2');
+    var initialValue;
+
+    if(!menu || !fullCounter || !shortCounter) {
+        return;
+    }
+
+    initialValue = parseInt(menu.getAttribute('data-view-count'), 10);
+    if(isNaN(initialValue)) {
+        initialValue = parseInt(fullCounter.textContent.replace(/[^\d]/g, ''), 10);
+    }
+    if(isNaN(initialValue)) {
+        return;
+    }
+
+    EP.video.viewsCounter.value = initialValue;
+    EP.video.viewsCounter.videoId = parseInt(menu.getAttribute('data-video-id'), 10);
+    if(isNaN(EP.video.viewsCounter.videoId) || EP.video.viewsCounter.videoId <= 0) {
+        EP.video.viewsCounter.videoId = null;
+        return;
+    }
+    fullCounter.setAttribute('data-counter-text', EP.video.viewsCounter.format(initialValue));
+    shortCounter.setAttribute('data-counter-text', EP.video.viewsCounter.formatShort(initialValue));
+    EP.video.viewsCounter.setAccessibleLabel(fullCounter, fullCounter.getAttribute('data-counter-text'));
+    EP.video.viewsCounter.setAccessibleLabel(shortCounter, shortCounter.getAttribute('data-counter-text'));
+    EP.video.viewsCounter.lastRequestAt = Date.now ? Date.now() : new Date().getTime();
+
+    if(EP.video.viewsCounter.timer) {
+        window.clearInterval(EP.video.viewsCounter.timer);
+    }
+    EP.video.viewsCounter.timer = window.setInterval(EP.video.viewsCounter.refresh, EP.video.viewsCounter.interval);
+
+    if(!EP.video.viewsCounter.eventsBound) {
+        document.addEventListener('visibilitychange', function() {
+            if(EP.video.viewsCounter.isPageActive()) {
+                EP.video.viewsCounter.refresh();
+            }
+        });
+        window.addEventListener('focus', EP.video.viewsCounter.refresh);
+        EP.video.viewsCounter.eventsBound = true;
+    }
+};

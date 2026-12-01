@@ -1,0 +1,102 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>IDB Hub</title>
+</head>
+<body>
+<script>
+(() => {
+  const CHANNEL = "idb-hub";
+  const DB_NAME = "SnapHubDB";
+  const STORE_NAME = "snaps";
+
+  function openDb() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          db.createObjectStore(STORE_NAME, { keyPath: "key" });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  function withStore(mode, fn) {
+    return new Promise((resolve, reject) => {
+      openDb().then((db) => {
+        const tx = db.transaction(STORE_NAME, mode);
+        const store = tx.objectStore(STORE_NAME);
+        let result;
+        try {
+          result = fn(store);
+        } catch (err) {
+          reject(err);
+          return;
+        }
+        tx.oncomplete = () => resolve(result);
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+      }).catch(reject);
+    });
+  }
+
+  function reqToPromise(idbReq) {
+    return new Promise((resolve, reject) => {
+      idbReq.onsuccess = () => resolve(idbReq.result);
+      idbReq.onerror = () => reject(idbReq.error);
+    });
+  }
+
+  let dbReadyPromise = openDb();
+
+  window.addEventListener("message", async (event) => {
+    const msg = event.data;
+    if (!msg || typeof msg !== "object" || msg.channel !== CHANNEL) return;
+    if (!msg.reqId || !msg.op) return;
+
+    const reply = (ok, data, error) => {
+      if (event.source && typeof event.source.postMessage === "function") {
+        event.source.postMessage(
+          { channel: CHANNEL, reqId: msg.reqId, ok, data, error },
+          event.origin && event.origin !== "null" ? event.origin : "*"
+        );
+      }
+    };
+
+    try {
+      await dbReadyPromise;
+      const { op, payload = {} } = msg;
+
+      if (op === "get") {
+        const data = await withStore("readonly", (s) => reqToPromise(s.get(payload.key)));
+        reply(true, data ?? null);
+      } else if (op === "put") {
+        await withStore("readwrite", (s) => reqToPromise(s.put(payload.record)));
+        reply(true, true);
+      } else if (op === "getAll") {
+        const data = await withStore("readonly", (s) => reqToPromise(s.getAll()));
+        reply(true, data || []);
+      } else if (op === "delete") {
+        await withStore("readwrite", (s) => reqToPromise(s.delete(payload.key)));
+        reply(true, true);
+      } else {
+        reply(false, null, `Unknown op: ${op}`);
+      }
+    } catch (err) {
+      reply(false, null, err && err.message ? err.message : String(err));
+    }
+  });
+
+  dbReadyPromise.then(() => {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ channel: CHANNEL, type: "hub-ready" }, "*");
+    }
+  });
+})();
+</script>
+</body>
+</html>

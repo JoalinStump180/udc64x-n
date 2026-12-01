@@ -1,0 +1,116 @@
+const PREFIX_RULES = [
+    { prefix: "martin - ", patterns: ["martin guptile", "guptilemartin"] },
+    { prefix: "archi - ",  patterns: ["nathan lowry", "archibaldflowers"] },
+    { prefix: "hol - ",    patterns: ["kuraki mai", "holptbjdd", "nile farcell"] }
+];
+
+const YT_ACCOUNT_MENU_SELECTOR =
+    'ytd-popup-container ytd-multi-page-menu-renderer[menu-style="multi-page-menu-style-type-system"]';
+
+function isYouTubeHost() {
+    return /(^|\.)youtube\.com$/i.test(window.location.hostname);
+}
+
+async function fetchYouTubeAccountMenuText() {
+    const existingMenu = document.querySelector(YT_ACCOUNT_MENU_SELECTOR);
+
+    // Fast path: already instantiated and populated from a prior click
+    if (existingMenu && existingMenu.innerText.trim().length > 0) {
+        return existingMenu.innerText.toLowerCase();
+    }
+
+    const avatarBtn = document.querySelector('ytd-topbar-menu-button-renderer button#avatar-btn');
+    if (!avatarBtn) return "";
+
+    const hideStyle = document.createElement('style');
+    hideStyle.textContent = `
+        ytd-popup-container, tp-yt-iron-dropdown {
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
+    `;
+    document.head.appendChild(hideStyle);
+
+    let openedByScript = false;
+    let extractedText = "";
+
+    try {
+        avatarBtn.click();
+        openedByScript = true;
+
+        const menu = await new Promise((resolve, reject) => {
+            const timeout = setTimeout(() => reject(new Error("Timed out waiting for menu")), 4000);
+            const timer = setInterval(() => {
+                const renderer = document.querySelector(YT_ACCOUNT_MENU_SELECTOR);
+                if (renderer && renderer.innerText.trim().length > 0) {
+                    clearInterval(timer);
+                    clearTimeout(timeout);
+                    resolve(renderer);
+                }
+            }, 50);
+        });
+
+        extractedText = menu.innerText || "";
+
+        // Close only if we opened it
+        if (openedByScript) {
+            avatarBtn.click();
+            openedByScript = false;
+            await new Promise((r) => setTimeout(r, 100));
+        }
+    } catch (err) {
+        console.warn("YouTube account menu fetch failed:", err);
+        if (openedByScript) {
+            try { avatarBtn.click(); } catch {}
+            openedByScript = false;
+        }
+    } finally {
+        hideStyle.remove();
+    }
+
+    return extractedText.toLowerCase();
+}
+
+async function getEarliestPrefix() {
+    let bodyText = "";
+    try {
+        bodyText = (document.body?.textContent || "").toLowerCase();
+    } catch {
+        bodyText = "";
+    }
+    const urlText = window.location.href.toLowerCase();
+    const menuText = isYouTubeHost() ? await fetchYouTubeAccountMenuText() : "";
+
+    let bestIndex = Infinity;
+    let matchedPrefix = null;
+
+    for (const rule of PREFIX_RULES) {
+        for (const rawPattern of rule.patterns) {
+            const pattern = rawPattern.toLowerCase();
+
+            const indices = [
+                bodyText ? bodyText.indexOf(pattern) : -1,
+                urlText.indexOf(pattern),
+                menuText ? menuText.indexOf(pattern) : -1
+            ].filter((idx) => idx !== -1);
+
+            if (indices.length === 0) continue;
+
+            const earliestForPattern = Math.min(...indices);
+            if (earliestForPattern < bestIndex) {
+                bestIndex = earliestForPattern;
+                matchedPrefix = rule.prefix;
+            }
+        }
+    }
+
+    return matchedPrefix;
+}
+
+async function refreshPrefix() {
+    lastprefix = myaccountprefix;
+    const nextPrefix = await getEarliestPrefix();
+    if (nextPrefix !== null) {
+        myaccountprefix = nextPrefix;
+    }
+}
