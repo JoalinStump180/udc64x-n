@@ -1,0 +1,153 @@
+list all the attachments,  
+
+(() => {
+    console.log("========== COMPOSER DOM DIAGNOSTIC ==========");
+
+    // 1. Find all possible composer/editable elements
+    const editables = [
+        ...document.querySelectorAll(
+            'textarea, input:not([type="file"]), [contenteditable="true"]'
+        )
+    ];
+
+    console.log("Editable elements:", editables.length);
+
+    editables.forEach((el, i) => {
+        console.log(`Editable #${i + 1}:`, {
+            tag: el.tagName,
+            placeholder: el.getAttribute("placeholder"),
+            ariaLabel: el.getAttribute("aria-label"),
+            className: el.className,
+            outerHTML: el.outerHTML.slice(0, 1500)
+        });
+    });
+
+    // 2. Find ChatGPT attachment-related elements
+    const attachments = [
+        ...document.querySelectorAll('[class*="composer-attachment"]')
+    ];
+
+    console.log("Attachment elements:", attachments.length);
+
+    attachments.forEach((el, i) => {
+        console.log(`Attachment #${i + 1}:`, {
+            tag: el.tagName,
+            className: el.className,
+            text: el.innerText,
+            ariaLabel: el.getAttribute("aria-label"),
+            title: el.getAttribute("title"),
+            outerHTML: el.outerHTML
+        });
+    });
+
+    // 3. Find file inputs
+    const fileInputs = [...document.querySelectorAll('input[type="file"]')];
+
+    console.log("File inputs:", fileInputs.length);
+
+    fileInputs.forEach((el, i) => {
+        console.log(`File input #${i + 1}:`, {
+            files: [...(el.files || [])].map(f => f.name),
+            outerHTML: el.outerHTML
+        });
+    });
+
+    console.log("==============================================");
+})();
+
+
+
+
+
+---------------------------------------------------------------
+draw a bounding box around the lower compound user input box ,
+
+
+
+
+(() => {
+  // Remove previous test box, if any
+  document.getElementById("__composer_test_box")?.remove();
+
+  const el = [...document.querySelectorAll("form")]
+    .find(e => e.classList.contains("relative")
+           && e.classList.contains("flex")
+           && e.classList.contains("flex-col")
+           && e.classList.contains("gap-2"));
+
+  if (!el) {
+    console.warn("Composer form not found");
+    return;
+  }
+
+  const box = document.createElement("div");
+  box.id = "__composer_test_box";
+
+  Object.assign(box.style, {
+    position: "fixed",
+    zIndex: "2147483647",
+    pointerEvents: "none",
+    boxSizing: "border-box",
+    border: "3px solid red",
+    background: "rgba(255,0,0,0.06)"
+  });
+
+  document.documentElement.appendChild(box);
+
+  function update() {
+    if (!el.isConnected) {
+      box.remove();
+      return;
+    }
+
+    const r = el.getBoundingClientRect();
+
+    Object.assign(box.style, {
+      left: r.left + "px",
+      top: r.top + "px",
+      width: r.width + "px",
+      height: r.height + "px"
+    });
+  }
+
+  update();
+
+  window.addEventListener("scroll", update, true);
+  window.addEventListener("resize", update);
+
+  console.log("Highlighted composer form:", el);
+
+  // Run this to remove the box and listeners:
+  window.__removeComposerTestBox = () => {
+    window.removeEventListener("scroll", update, true);
+    window.removeEventListener("resize", update);
+    box.remove();
+    delete window.__removeComposerTestBox;
+    console.log("Composer test box removed");
+  };
+})();
+
+
+----------------------
+fetch all the text of that compund box:
+
+
+(() => {
+  const form = [...document.querySelectorAll("form")]
+    .find(e => e.classList.contains("relative")
+            && e.classList.contains("flex-col")
+            && e.classList.contains("gap-2"));
+
+  if (!form) return console.warn("Not found");
+
+  console.log("TEXT:", form.innerText);
+  console.log("INPUTS:", [...form.querySelectorAll(
+    "textarea,input,[contenteditable]"
+  )].map(e => ({
+    tag: e.tagName,
+    value: e.value,
+    text: e.innerText,
+    placeholder: e.getAttribute("placeholder"),
+    aria: e.getAttribute("aria-label")
+  })));
+})();
