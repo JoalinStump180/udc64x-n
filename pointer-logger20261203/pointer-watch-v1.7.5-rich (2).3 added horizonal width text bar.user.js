@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name         isContentEditable under pointer 1.7.4
+// @name         isContentEditable under pointer 1.7.5.2.3
 // @namespace    ai-chat-logger-debug
-// @version      1.7.4
+// @version      1.7.5.2.3
 // @match        *://*/*
 // @run-at       document-idle
 // @grant        GM_getValue
@@ -14,6 +14,9 @@
   const KEY = "pointer-watch-props-v1";
   const POS_KEY = "pointer-watch-pos-v1";
   const MIN_KEY = "pointer-watch-min-v1";
+  const WIDTH_KEY = "pointer-watch-width-v1";
+  let wrapWidth = 72;
+  try { wrapWidth = parseInt(GM_getValue(WIDTH_KEY, "72"), 10) || 72; } catch (_) {}
   const DEFAULT_WATCH = [
     ".value",
     "text",
@@ -68,7 +71,7 @@
     }
     // Reverse so root is at the top, indented hierarchically
     ancestors.reverse();
-    const MAX = 72; // soft wrap width
+    const MAX = wrapWidth; // soft wrap width (user adjustable)
     return ancestors.map((item, idx) => {
       const indent = "  ".repeat(idx);
       const prefix = indent + "└─ ";
@@ -358,7 +361,28 @@ const scrollCb = document.createElement("input");
 scrollCb.type = "checkbox";
 scrollCb.checked = true;
 scrollLbl.append(scrollCb, document.createTextNode(" auto-scroll"));
-ctrl.append(wrapLbl, scrollLbl);
+const widthLbl = document.createElement("label");
+const widthInput = document.createElement("input");
+widthInput.type = "number";
+widthInput.min = "30";
+widthInput.max = "200";
+widthInput.value = wrapWidth;
+widthInput.style.width = "52px";
+widthInput.style.marginLeft = "4px";
+widthInput.style.background = "rgba(255,255,255,.1)";
+widthInput.style.color = "#fff";
+widthInput.style.border = "1px solid rgba(255,255,255,.3)";
+widthInput.style.borderRadius = "3px";
+widthInput.addEventListener("input", () => {
+  const v = parseInt(widthInput.value, 10);
+  if (Number.isFinite(v) && v >= 30) {
+    wrapWidth = v;
+    try { GM_setValue(WIDTH_KEY, String(v)); } catch (_) {}
+  }
+});
+widthInput.addEventListener("mousedown", (e) => e.stopPropagation());
+widthLbl.append(document.createTextNode("width"), widthInput);
+ctrl.append(wrapLbl, scrollLbl, widthLbl);
 body.append(input, ctrl, out);
   
 const SIZE_KEY = "pointer-watch-size-v1";
@@ -494,7 +518,19 @@ function applyMin() {
     out.style.wordBreak = doWrap ? "break-all" : "normal";
     out.style.overflow = "auto";
     out.textContent = lines.join("\n");
-    if (scrollCb.checked) {
+if (scrollCb.checked) {
+    out.scrollTop = out.scrollHeight;
+}
+if (0)    if (scrollCb.checked) {
+  if (!doWrap) out.scrollLeft = 0;
+  requestAnimationFrame(() => {
+    out.scrollTop = out.scrollHeight;
+    requestAnimationFrame(() => {
+      out.scrollTop = out.scrollHeight;
+    });
+  });
+}
+   if (0) if (scrollCb.checked) {
       out.scrollTop = out.scrollHeight;
       out.scrollLeft = out.scrollWidth;
     }

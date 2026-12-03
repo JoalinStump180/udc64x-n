@@ -168,7 +168,7 @@ function matchGlob(val, pat) {
       "",
       "document.querySelectorAll(...):",
       `document.querySelectorAll(${quote(simple)})`
-    ].join("\\n");
+    ].join("\n");
   }
 
   function richMatch(el, kind, name, value) {
@@ -385,7 +385,8 @@ const body = document.createElement("div");
   qsBox.placeholder = "QS syntax for the currently selected element";
   Object.assign(qsBox.style, {
     display: "block",
-    flex: "0 1 96px",
+    ///flex: "0 1 96px",
+    flex: "0 1 auto",
     boxSizing: "border-box",
     width: "100%",
     minHeight: "58px",
@@ -399,6 +400,14 @@ const body = document.createElement("div");
     borderRadius: "4px",
     font: "11px/1.35 Consolas, monospace"
   });
+  
+  
+  
+  
+  
+  
+  
+  
   qsBox.addEventListener("mousedown", e => e.stopPropagation());
 
   const navRow = document.createElement("div");
@@ -489,8 +498,9 @@ widthInput.addEventListener("input", () => {
 widthInput.addEventListener("mousedown", (e) => e.stopPropagation());
 widthLbl.append(document.createTextNode("width"), widthInput);
 ctrl.append(wrapLbl, scrollLbl, widthLbl);
-body.append(input, ctrl, out);
-  
+//body.append(input, ctrl, out);
+  body.append(input, qsBox, navRow, ctrl, out);
+   
 const SIZE_KEY = "pointer-watch-size-v1";
 let savedSize = null;
 try { savedSize = JSON.parse(GM_getValue(SIZE_KEY, "") || "null"); } catch (_) {}

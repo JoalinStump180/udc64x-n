@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name         isContentEditable under pointer 1.7.4
+// @name         isContentEditable under pointer 1.7.5.2.2.
 // @namespace    ai-chat-logger-debug
-// @version      1.7.4
+// @version      1.7.5.2.2.
 // @match        *://*/*
 // @run-at       document-idle
 // @grant        GM_getValue
@@ -68,7 +68,32 @@
     }
     // Reverse so root is at the top, indented hierarchically
     ancestors.reverse();
-    return ancestors.map((item, idx) => "  ".repeat(idx) + "└─ " + item).join("\n");
+    const MAX = 72; // soft wrap width
+    return ancestors.map((item, idx) => {
+      const indent = "  ".repeat(idx);
+      const prefix = indent + "└─ ";
+      const hang = " ".repeat(prefix.length); // hanging indent matches depth
+      if (prefix.length + item.length <= MAX) {
+        return prefix + item;
+      }
+      // wrap the item part with hanging indent
+      const lines = [];
+      let rest = item;
+      let first = true;
+      while (rest.length) {
+        const limit = first ? Math.max(20, MAX - prefix.length) : Math.max(20, MAX - hang.length);
+        let chunk = rest.slice(0, limit);
+        // try to break at a reasonable char if possible
+        if (rest.length > limit) {
+          const br = Math.max(chunk.lastIndexOf("."), chunk.lastIndexOf("-"), chunk.lastIndexOf("_"), chunk.lastIndexOf("["));
+          if (br > 10) chunk = rest.slice(0, br + 1);
+        }
+        lines.push((first ? prefix : hang) + chunk);
+        rest = rest.slice(chunk.length);
+        first = false;
+      }
+      return lines.join("\n");
+    }).join("\n");
   }
 
   function liveText(el) {
