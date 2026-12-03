@@ -45,8 +45,8 @@ const UI_PAGE = 200;
 
 let allFiles = [];
 let shown = [];
-let sortKey = "name";
-let sortDir = 1;
+let sortKey = "modified";
+let sortDir = -1;
 let page = 0;
 
 function esc(s) {
@@ -93,25 +93,38 @@ function parseEverythingHtml(html) {
   return result;
 }
 const MAX_PAGES = 50;
+const PROGRESS_EVERY_MS = 400;   // tweak UI update frequency
+let abortLoad = false;
 async function fetchEverything(search) {
   LFE_LOG("fetchEverything start", { search, endpoint: EVERYTHING, pageSize: EV_PAGE, maxPages: MAX_PAGES });
+  abortLoad = false;
   const all = [];
   let offset = 0;
   let total = Infinity;
   let pages = 0;
-  while (offset < total && pages < MAX_PAGES) {
-    const url = EVERYTHING + "/?search=" + encodeURIComponent(search) + "&offset=" + offset;
+  let lastUi = 0;
+  $("stopBtn").disabled = false;
+
+  function updateProgress(final) {
+    const pct = (total === Infinity || !total) ? "?" : Math.round(all.length / total * 100);
+    let msg = "Loaded " + all.length + " / " + (total === Infinity ? "?" : total) + " (" + pct + "%)";
+    if (abortLoad) msg += " — stopped";
+    else if (final) msg += " — done";
+    $("status").textContent = msg;
+  }
+
+  while (offset < total && pages < MAX_PAGES && !abortLoad) {
+    const url = EVERYTHING + "/?search=" + encodeURIComponent(search) + "&offset=" + offset + "&sort=date_modified&ascending=0";
     LFE_LOG("requesting Everything page", { offset, url, collected: all.length, expectedTotal: total });
-    $("status").textContent = "Everything " + all.length + " / " + (total === Infinity ? "?" : total);
     const res = await chrome.runtime.sendMessage({ type: "everything-fetch", url });
+    if (abortLoad) break;
     LFE_LOG("Everything response received", {
       offset,
       hasResponse: !!res,
       ok: res && res.ok,
       status: res && res.status,
       textLength: res && res.text ? res.text.length : 0,
-      error: res && res.error,
-      preview: res && res.text ? res.text.slice(0, 180).replace(/\s+/g, " ") : ""
+      error: res && res.error
     });
     if (!res || !res.ok) throw new Error(res && res.error ? res.error : ("Everything HTTP " + (res && res.status)));
     if (!res.text || res.text.length < 20) throw new Error("Empty Everything response");
@@ -121,15 +134,22 @@ async function fetchEverything(search) {
     }
     total = pageData.total;
     all.push(...pageData.rows);
-    LFE_LOG("page accumulated", { offset, pageRows: pageData.rows.length, collected: all.length, total });
-    if (!pageData.rows.length) break;
     pages++;
     offset += EV_PAGE;
+
+    const now = Date.now();
+    if (now - lastUi >= PROGRESS_EVERY_MS || offset >= total || pages >= MAX_PAGES) {
+      lastUi = now;
+      updateProgress(false);
+      allFiles = all.slice();
+      applyFilter();
+    }
+    if (!pageData.rows.length) break;
   }
-  if (pages >= MAX_PAGES && offset < total) {
-    LFE_WARN("stopped at page limit", { pages, collected: all.length, total });
-  }
-  LFE_LOG("fetchEverything complete", { search, count: all.length, pages });
+
+  $("stopBtn").disabled = true;
+  updateProgress(true);
+  LFE_LOG("fetchEverything complete", { search, count: all.length, pages, aborted: abortLoad });
   return all;
 }
 function normDate(s) {
@@ -189,6 +209,11 @@ async function loadQuery(q) {
   addRecent(q);
   applyFilter();
 }
+$("stopBtn").addEventListener("click", () => {
+  LFE_LOG("Stop clicked");
+  abortLoad = true;
+  $("stopBtn").disabled = true;
+});
 $("goBtn").addEventListener("click", async () => {
   const query = $("pathInput").value;
   LFE_LOG("List button clicked", { query });
@@ -213,7 +238,7 @@ document.querySelectorAll("thead th").forEach((th) => {
   th.addEventListener("click", () => {
     const key = th.dataset.sort;
     LFE_LOG("sort header clicked", { key, previousSortKey: sortKey, previousSortDir: sortDir });
-    if (sortKey === key) sortDir = -sortDir; else { sortKey = key; sortDir = 1; }
+    if (sortKey === key) sortDir = -sortDir; else { sortKey = key; sortDir = (key === "modified") ? -1 : 1; }
     applyFilter();
   });
 });
