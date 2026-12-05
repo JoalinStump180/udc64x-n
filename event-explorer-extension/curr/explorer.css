@@ -41,7 +41,7 @@ tbody td {
 tbody tr { cursor: pointer; }
 tbody tr:hover { background: #e5f3ff; }
 tbody tr.selected { background: #cce8ff; }
-th:nth-child(1) { width: 112px; }
+th:nth-child(1) { width: 132px; }
 th:nth-child(2) { width: 105px; }
 th:nth-child(3) { width: 62px; }
 th:nth-child(4) { width: 65px; }

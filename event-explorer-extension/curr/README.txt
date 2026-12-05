@@ -25,6 +25,24 @@ Supported directives:
 
 Blank lines and lines beginning with # are ignored.
 
+
+Address-bar keyword prompts
+---------------------------
+The extension registers the Chrome omnibox keyword: ee
+
+Type one of these in the browser address bar and press Enter:
+- ee mytest
+- ee backup
+- ee danger
+
+The extension opens its own small popup window with the corresponding prompt.
+The prompt dictionary is hardcoded near the top of background.js in KEYWORD_PROMPTS.
+Matching is case-insensitive and uses the first word after "ee". Any remaining
+text is shown as additional text. Unknown keywords show a default message.
+
+To add or change a keyword, edit KEYWORD_PROMPTS in background.js, then reload
+the extension from chrome://extensions (or edge://extensions).
+
 Import / Export
 ---------------
 Export JSON creates an Event Explorer JSON package containing:
@@ -62,3 +80,31 @@ Notes / limitations
 - The latest 1,500 events are retained in chrome.storage.local.
 - Existing tabs may need a reload after installing the extension.
 - CSS selectors are evaluated in the page's document.
+
+
+URL keyword prompts (v0.2.2)
+----------------------------
+Edit background.js:
+
+const URL_KEYWORD_SETTINGS = {
+  enabled: true,
+  showPrompt: true,
+  blockNavigation: false
+};
+
+- enabled: master switch for URL keyword prompts.
+- showPrompt: show a popup when a matching http(s) navigation starts.
+- blockNavigation: when true, matching main-frame requests are blocked until
+  the prompt's Continue button is clicked. Cancel goes back to the previous
+  page, or closes the tab if it has no previous history entry. Blocking uses
+  declarativeNetRequest; Continue adds a temporary
+  exact-URL allow rule, then removes it after navigation commits or errors.
+- When blockNavigation is true, the prompt is shown even if showPrompt is false.
+
+Edit KEYWORD_PROMPTS in background.js to add/remove URL substrings and messages.
+Matching is case-insensitive and checks the full URL (including path and query).
+
+After editing extension source files, open chrome://extensions or
+edge://extensions and click Reload. A browser restart is not required.
+
+The existing omnibox shortcut "ee <keyword>" remains available separately.

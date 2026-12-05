@@ -16,7 +16,7 @@ const importFile = document.getElementById("importFile");
 let allEvents = [];
 let selectedId = null;
 let sortKey = "timestamp";
-let sortDirection = 1;
+let sortDirection = -1;
 
 function send(type, extra = {}) {
   return chrome.runtime.sendMessage({ type, ...extra });
@@ -91,7 +91,14 @@ function render() {
     const tr = document.createElement("tr");
     if (event.id === selectedId) tr.classList.add("selected");
 
-    const time = event.timestamp ? new Date(event.timestamp).toLocaleTimeString() : "";
+    //const time = event.timestamp ? new Date(event.timestamp).toLocaleTimeString() : "";
+    const time = event.timestamp
+    ? new Date(event.timestamp)
+        .toISOString()
+        .replace("T", " ")
+        .slice(0, 19)
+        .replace(/-/g, "")
+    : "";
     const values = [
       time, event.account || "", event.source || "", event.type || "",
       event.selector || "", safeText(event.target?.text || "")
