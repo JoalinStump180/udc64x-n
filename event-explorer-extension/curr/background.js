@@ -2,23 +2,24 @@ const EVENTS_KEY = "eventExplorer.events";
 const CONFIG_KEY = "eventExplorer.config";
 const MAX_EVENTS = 1500;
 
-// URL keyword prompt behavior.
-// enabled: master switch.
-// showPrompt: show a popup when a matching URL navigation starts.
-// blockNavigation: block matching main-frame requests until Continue is clicked.
-// If blockNavigation is true, a prompt is always shown even if showPrompt is false.
-const URL_KEYWORD_SETTINGS = {
-  enabled: true,
-  showPrompt: true,
-  blockNavigation: false
-};
-
-// Match these words anywhere in an http(s) URL (case-insensitive).
-const KEYWORD_PROMPTS = {
+// URL keyword settings and dictionary are stored in chrome.storage.local.
+const URL_SETTINGS_KEY = "eventExplorer.urlSettings";
+const KEYWORD_PROMPTS_KEY = "eventExplorer.keywordPrompts";
+const DEFAULT_URL_SETTINGS = { enabled: true, showPrompt: true, blockNavigation: false };
+let URL_KEYWORD_SETTINGS = { ...DEFAULT_URL_SETTINGS };
+let KEYWORD_PROMPTS = {
   eporner: "This is a test prompt.",
   backup: "Are you sure you want to perform a backup?",
   danger: "Warning! You entered a restricted keyword."
 };
+
+async function loadUrlKeywordConfig() {
+  const saved = await chrome.storage.local.get([URL_SETTINGS_KEY, KEYWORD_PROMPTS_KEY]);
+  URL_KEYWORD_SETTINGS = { ...DEFAULT_URL_SETTINGS, ...(saved[URL_SETTINGS_KEY] || {}) };
+  if (saved[KEYWORD_PROMPTS_KEY] && typeof saved[KEYWORD_PROMPTS_KEY] === "object" && !Array.isArray(saved[KEYWORD_PROMPTS_KEY])) {
+    KEYWORD_PROMPTS = saved[KEYWORD_PROMPTS_KEY];
+  }
+}
 
 const BLOCK_RULE_ID_BASE = 1000;
 const CONTINUE_RULE_ID_BASE = 1000000;
@@ -34,6 +35,7 @@ function findUrlKeyword(url) {
 }
 
 async function syncKeywordBlockRules() {
+  await loadUrlKeywordConfig();
   const existing = await chrome.declarativeNetRequest.getDynamicRules();
   const removeRuleIds = existing
     .filter(rule => rule.id >= BLOCK_RULE_ID_BASE && rule.id < CONTINUE_RULE_ID_BASE)
@@ -72,7 +74,8 @@ function openKeywordPrompt(details, match, blocked) {
     .catch(error => console.warn("Event Explorer: could not open keyword prompt:", error));
 }
 
-chrome.webNavigation.onBeforeNavigate.addListener(details => {
+chrome.webNavigation.onBeforeNavigate.addListener(async details => {
+  await loadUrlKeywordConfig();
   if (details.frameId !== 0 || !/^https?:\/\//i.test(details.url)) return;
   const match = findUrlKeyword(details.url);
   if (!match) return;
@@ -95,19 +98,28 @@ chrome.webNavigation.onErrorOccurred.addListener(details => {
 });
 
 chrome.runtime.onStartup.addListener(() => { void syncKeywordBlockRules(); });
-chrome.runtime.onInstalled.addListener(() => { void syncKeywordBlockRules(); });
 void syncKeywordBlockRules().catch(error => console.error("Event Explorer: failed to synchronize URL keyword rules:", error));
+
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName !== "local") return;
+  if (changes[URL_SETTINGS_KEY] || changes[KEYWORD_PROMPTS_KEY]) {
+    void loadUrlKeywordConfig().then(syncKeywordBlockRules).catch(error =>
+      console.error("Event Explorer: failed to apply URL keyword settings:", error));
+  }
+});
 
 // Original omnibox shortcut remains available: type "ee <keyword>".
 chrome.omnibox.setDefaultSuggestion({
   description: "Event Explorer: enter a prompt keyword (e.g. mytest, backup, danger)"
 });
 chrome.omnibox.onInputEntered.addListener(async text => {
+  await loadUrlKeywordConfig();
   const input = String(text || "").trim();
   if (!input) return;
   const [rawKeyword, ...rest] = input.split(/\s+/);
   const keyword = rawKeyword.toLowerCase();
-  const prompt = KEYWORD_PROMPTS[keyword] || "No prompt is configured for this keyword.";
+  const matchedEntry = Object.entries(KEYWORD_PROMPTS).find(([configuredKeyword]) => configuredKeyword.toLowerCase() === keyword);
+  const prompt = matchedEntry ? matchedEntry[1] : "No prompt is configured for this keyword.";
   await chrome.windows.create({
     url: chrome.runtime.getURL(`keyword-dialog.html?keyword=${encodeURIComponent(rawKeyword)}&prompt=${encodeURIComponent(prompt)}&extra=${encodeURIComponent(rest.join(" "))}`),
     type: "popup", width: 460, height: 280, focused: true
@@ -115,11 +127,15 @@ chrome.omnibox.onInputEntered.addListener(async text => {
 });
 
 chrome.runtime.onInstalled.addListener(async () => {
-  const saved = await chrome.storage.local.get([CONFIG_KEY, EVENTS_KEY]);
-  if (saved[CONFIG_KEY] === undefined) {
-    await chrome.storage.local.set({ [CONFIG_KEY]: "thisaccount: chrome-154\nlogdiv: ytd-account-item-renderer\n" });
-  }
-  if (!Array.isArray(saved[EVENTS_KEY])) await chrome.storage.local.set({ [EVENTS_KEY]: [] });
+  const saved = await chrome.storage.local.get([CONFIG_KEY, EVENTS_KEY, URL_SETTINGS_KEY, KEYWORD_PROMPTS_KEY]);
+  const defaults = {};
+  if (saved[CONFIG_KEY] === undefined) defaults[CONFIG_KEY] = "thisaccount: chrome-154\nlogdiv: ytd-account-item-renderer\n";
+  if (!Array.isArray(saved[EVENTS_KEY])) defaults[EVENTS_KEY] = [];
+  if (saved[URL_SETTINGS_KEY] === undefined) defaults[URL_SETTINGS_KEY] = { ...DEFAULT_URL_SETTINGS };
+  if (saved[KEYWORD_PROMPTS_KEY] === undefined) defaults[KEYWORD_PROMPTS_KEY] = { ...KEYWORD_PROMPTS };
+  if (Object.keys(defaults).length) await chrome.storage.local.set(defaults);
+  await loadUrlKeywordConfig();
+  await syncKeywordBlockRules();
 });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -232,6 +248,3 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   return true;
 });
 
-chrome.action.onClicked.addListener(async tab => {
-  if (tab?.windowId != null) await chrome.sidePanel.open({ windowId: tab.windowId });
-});
