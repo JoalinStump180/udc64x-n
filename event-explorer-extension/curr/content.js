@@ -3,11 +3,13 @@
   window.__eventExplorerInstalled = true;
 
   let rules = [];
+  let account = "";
   const MAX_TEXT = 2000;
   const MAX_HTML = 4000;
 
   function parseConfig(source) {
     const parsed = [];
+    let configuredAccount = "";
     const errors = [];
     String(source || "").split(/\r?\n/).forEach((raw, index) => {
       const line = raw.trim();
@@ -15,12 +17,21 @@
 
       const match = line.match(/^([a-z][a-z0-9_-]*)\s*:\s*(.+)$/i);
       if (!match) {
-        errors.push({ line: index + 1, message: "Expected directive: name: selector" });
+        errors.push({ line: index + 1, message: "Expected directive: name: value" });
         return;
       }
 
       const directive = match[1].toLowerCase();
-      const selector = match[2].trim();
+      const value = match[2].trim();
+
+      if (directive === "thisaccount") {
+        if (configuredAccount) {
+          errors.push({ line: index + 1, message: "Only one thisaccount directive is allowed" });
+        } else {
+          configuredAccount = value;
+        }
+        return;
+      }
 
       if (directive !== "logdiv") {
         errors.push({ line: index + 1, message: `Unknown directive "${directive}"` });
@@ -28,19 +39,20 @@
       }
 
       try {
-        document.querySelector(selector); // Syntax validation only.
-        parsed.push({ directive, selector, line: index + 1 });
+        document.querySelector(value);
+        parsed.push({ directive, selector: value, line: index + 1 });
       } catch (error) {
         errors.push({ line: index + 1, message: `Invalid CSS selector: ${error.message}` });
       }
     });
 
-    return { rules: parsed, errors };
+    return { rules: parsed, account: configuredAccount, errors };
   }
 
   function applyConfig(source) {
     const result = parseConfig(source);
     rules = result.rules;
+    account = result.account;
   }
 
   function describeElement(element, selector) {
@@ -81,6 +93,7 @@
       chrome.runtime.sendMessage({
         type: "EVENT_EXPLORER_ADD_EVENT",
         event: {
+          account,
           source: "DOM",
           type: "click",
           directive: rule.directive,

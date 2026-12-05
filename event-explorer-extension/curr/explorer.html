@@ -11,12 +11,14 @@
     <div class="brand">Event Explorer</div>
     <span id="monitorState" class="state">Loading…</span>
     <button id="configBtn" type="button">Config</button>
+    <button id="importBtn" type="button">Import</button>
+    <input id="importFile" type="file" accept=".json,application/json" hidden>
     <button id="clearBtn" type="button">Clear</button>
     <button id="exportBtn" type="button">Export JSON</button>
   </header>
 
   <section class="filterbar">
-    <input id="searchInput" type="search" placeholder="Filter text, selector, source, URL…">
+    <input id="searchInput" type="search" placeholder="Filter account, text, selector, source, URL…">
     <select id="sourceFilter" aria-label="Filter source">
       <option value="">All sources</option>
       <option value="DOM">DOM</option>
@@ -30,6 +32,7 @@
         <thead>
           <tr>
             <th data-sort="timestamp">Timestamp</th>
+            <th data-sort="account">Account</th>
             <th data-sort="source">Source</th>
             <th data-sort="type">Type</th>
             <th data-sort="selector">Selector</th>
@@ -38,7 +41,7 @@
         </thead>
         <tbody id="eventRows"></tbody>
       </table>
-      <div id="emptyState" class="empty">No events yet. Configure a logdiv rule, then click a matching element in a webpage.</div>
+      <div id="emptyState" class="empty">No events yet. Configure a thisaccount value and a logdiv rule, then click a matching element in a webpage.</div>
     </div>
 
     <aside class="inspector">
@@ -49,7 +52,7 @@
 
   <footer class="statusbar">
     <span id="statusText">Ready</span>
-    <span>Newest events appear at the bottom</span>
+    <span>Import is incremental; existing events are retained</span>
   </footer>
 
   <dialog id="configDialog">
@@ -57,17 +60,18 @@
       <div class="dialogHeader">
         <div>
           <div class="dialogTitle">Monitoring configuration</div>
-          <div class="hint">One rule per line. Currently supported directive: <code>logdiv:</code></div>
+          <div class="hint">One rule per line. Supported directives: <code>thisaccount:</code> and <code>logdiv:</code></div>
         </div>
         <button type="button" class="closeBtn" id="closeConfigBtn" aria-label="Close">×</button>
       </div>
 
       <textarea id="configText" spellcheck="false" aria-label="Configuration"></textarea>
       <div class="syntaxHelp">
+        <div><code>thisaccount: msedge-123</code></div>
         <div><code>logdiv: ytd-account-item-renderer</code></div>
         <div><code>logdiv: #comment-container</code></div>
         <div><code>logdiv: .message-container[data-kind="user"]</code></div>
-        <div class="hint">CSS selector syntax is used. Blank lines and lines beginning with # are ignored. A matching element click is logged, including clicks on its descendants.</div>
+        <div class="hint">Use one thisaccount value to label events from this browser profile. CSS selectors are used after logdiv:. Blank lines and lines beginning with # are ignored.</div>
       </div>
       <div id="configErrors" class="errors" role="alert"></div>
       <div class="dialogActions">

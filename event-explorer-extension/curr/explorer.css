@@ -42,9 +42,10 @@ tbody tr { cursor: pointer; }
 tbody tr:hover { background: #e5f3ff; }
 tbody tr.selected { background: #cce8ff; }
 th:nth-child(1) { width: 112px; }
-th:nth-child(2) { width: 62px; }
-th:nth-child(3) { width: 65px; }
-th:nth-child(4) { width: 34%; }
+th:nth-child(2) { width: 105px; }
+th:nth-child(3) { width: 62px; }
+th:nth-child(4) { width: 65px; }
+th:nth-child(5) { width: 27%; }
 .empty { padding: 25px 15px; color: #777; text-align: center; }
 .inspector {
   width: 260px; flex: 0 0 260px; display: flex; flex-direction: column;
