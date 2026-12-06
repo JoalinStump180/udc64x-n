@@ -80,7 +80,8 @@ chrome.webNavigation.onBeforeNavigate.addListener(async details => {
   const match = findUrlKeyword(details.url);
   if (!match) return;
   const blocked = URL_KEYWORD_SETTINGS.enabled && (URL_KEYWORD_SETTINGS.blockNavigation || 0);
-  if (URL_KEYWORD_SETTINGS.enabled && (URL_KEYWORD_SETTINGS.showPrompt || blocked)) {
+  //if (URL_KEYWORD_SETTINGS.enabled && (URL_KEYWORD_SETTINGS.showPrompt || blocked )) {
+  if (URL_KEYWORD_SETTINGS.enabled && (URL_KEYWORD_SETTINGS.showPrompt )) {
     openKeywordPrompt(details, match, blocked);
   }
 });
@@ -207,7 +208,20 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
     if (message.type === "EVENT_EXPLORER_BLOCKED_LINK") {
       await loadUrlKeywordConfig();
+      
+      
+         if (!URL_KEYWORD_SETTINGS.showPrompt) {
+        sendResponse({
+            ok: false,
+            error: "Show Prompt is disabled."
+        });
+        return;
+    }
+
+      
+      
       const url = String(message.url || "");
+
       //!URL_KEYWORD_SETTINGS.blockNavigation
       if (!/^https?:\/\//i.test(url) || !URL_KEYWORD_SETTINGS.enabled || 0 || !URL_KEYWORD_SETTINGS.inPageSelectionEnabled) {
         sendResponse({ ok: false, error: "The link is not eligible for confirmation." });

@@ -5,7 +5,7 @@ const MAX_EVENTS = 1500;
 // URL keyword settings and dictionary are stored in chrome.storage.local.
 const URL_SETTINGS_KEY = "eventExplorer.urlSettings";
 const KEYWORD_PROMPTS_KEY = "eventExplorer.keywordPrompts";
-const DEFAULT_URL_SETTINGS = { enabled: true, showPrompt: true, blockNavigation: false };
+const DEFAULT_URL_SETTINGS = { enabled: true, showPrompt: true, blockNavigation: false, inPageSelectionEnabled: true };
 let URL_KEYWORD_SETTINGS = { ...DEFAULT_URL_SETTINGS };
 let KEYWORD_PROMPTS = {
   eporner: "This is a test prompt.",
@@ -148,6 +148,20 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         sendResponse({ ok: false, error: "Invalid tab ID." });
         return;
       }
+      if (message.link === true) {
+        if (message.newTab === true) {
+          try {
+            await chrome.tabs.remove(tabId);
+            sendResponse({ ok: true, action: "closed" });
+          } catch (error) {
+            sendResponse({ ok: false, error: String(error) });
+          }
+        } else {
+          // The click was intercepted before navigation, so simply leave the current page alone.
+          sendResponse({ ok: true, action: "stayed" });
+        }
+        return;
+      }
       try {
         await chrome.tabs.goBack(tabId);
         sendResponse({ ok: true, action: "back" });
@@ -186,6 +200,50 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         sendResponse({ ok: true });
       } catch (error) {
         await removeContinueRule(tabId);
+        sendResponse({ ok: false, error: String(error) });
+      }
+      return;
+    }
+
+    if (message.type === "EVENT_EXPLORER_BLOCKED_LINK") {
+      await loadUrlKeywordConfig();
+      const url = String(message.url || "");
+      if (!/^https?:\/\//i.test(url) || !URL_KEYWORD_SETTINGS.enabled || !URL_KEYWORD_SETTINGS.blockNavigation || !URL_KEYWORD_SETTINGS.inPageSelectionEnabled) {
+        sendResponse({ ok: false, error: "The link is not eligible for confirmation." });
+        return;
+      }
+      const match = findUrlKeyword(url);
+      if (!match) {
+        sendResponse({ ok: false, error: "The destination no longer matches a configured keyword." });
+        return;
+      }
+
+      let targetTabId = sender.tab?.id;
+      let createdTab = false;
+      if (message.openInNewTab) {
+        const newTab = await chrome.tabs.create({ url: "about:blank", active: true });
+        targetTabId = newTab.id;
+        createdTab = true;
+      }
+      if (!Number.isInteger(targetTabId) || targetTabId < 0) {
+        sendResponse({ ok: false, error: "Could not identify the destination tab." });
+        return;
+      }
+
+      const dialogUrl = chrome.runtime.getURL(
+        `keyword-dialog.html?keyword=${encodeURIComponent(match.keyword)}` +
+        `&prompt=${encodeURIComponent(match.prompt)}` +
+        `&url=${encodeURIComponent(url)}` +
+        `&tabId=${encodeURIComponent(targetTabId)}` +
+        `&blocked=1&link=1&newTab=${createdTab ? "1" : "0"}`
+      );
+      try {
+        await chrome.windows.create({ url: dialogUrl, type: "popup", width: 520, height: 330, focused: true });
+        sendResponse({ ok: true });
+      } catch (error) {
+        if (createdTab) {
+          try { await chrome.tabs.remove(targetTabId); } catch (_) {}
+        }
         sendResponse({ ok: false, error: String(error) });
       }
       return;

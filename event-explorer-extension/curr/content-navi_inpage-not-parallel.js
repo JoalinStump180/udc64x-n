@@ -4,6 +4,10 @@
 
   let rules = [];
   let account = "";
+  let urlSettings = { enabled: true, showPrompt: true, blockNavigation: false, inPageSelectionEnabled: true };
+  let keywordPrompts = {};
+  const URL_SETTINGS_KEY = "eventExplorer.urlSettings";
+  const KEYWORD_PROMPTS_KEY = "eventExplorer.keywordPrompts";
   const MAX_TEXT = 2000;
   const MAX_HTML = 4000;
 
@@ -71,6 +75,55 @@
     };
   }
 
+  function findMatchingKeyword(url) {
+    if (!urlSettings.enabled || !urlSettings.blockNavigation || typeof url !== "string") return null;
+    const lowerUrl = url.toLowerCase();
+    for (const [keyword, prompt] of Object.entries(keywordPrompts)) {
+      if (keyword && lowerUrl.includes(keyword.toLowerCase())) return { keyword, prompt: String(prompt ?? "") };
+    }
+    return null;
+  }
+
+  function interceptLinkNavigation(event) {
+    if (!urlSettings.inPageSelectionEnabled) return;
+    if (event.defaultPrevented || (event.type === "click" && event.button !== 0) ||
+        (event.type === "auxclick" && event.button !== 1)) return;
+
+    let target = event.target;
+    if (target && target.nodeType !== Node.ELEMENT_NODE) target = target.parentElement;
+    if (!(target instanceof Element)) return;
+
+    const link = target.closest("a[href], area[href]");
+    if (!link || link.hasAttribute("download")) return;
+
+    let destination;
+    try { destination = new URL(link.href, location.href); } catch (_) { return; }
+    if (destination.protocol !== "http:" && destination.protocol !== "https:") return;
+
+    const match = findMatchingKeyword(destination.href);
+    if (!match) return;
+
+    // Stop the browser's default navigation synchronously, before asking the service worker.
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    const opensNewTab = event.type === "auxclick" || event.button === 1 ||
+      event.ctrlKey || event.metaKey || event.shiftKey ||
+      (link.target && link.target.toLowerCase() !== "_self");
+
+    chrome.runtime.sendMessage({
+      type: "EVENT_EXPLORER_BLOCKED_LINK",
+      url: destination.href,
+      keyword: match.keyword,
+      prompt: match.prompt,
+      openInNewTab: !!opensNewTab
+    }).catch(error => console.warn("Event Explorer: could not open link confirmation:", error));
+  }
+
+  // Capture ordinary clicks, keyboard-activated clicks, and middle-clicks.
+  document.addEventListener("click", interceptLinkNavigation, true);
+  document.addEventListener("auxclick", interceptLinkNavigation, true);
+
   document.addEventListener("click", event => {
     if (!rules.length) return;
 
@@ -112,7 +165,24 @@
     }
   });
 
-  chrome.storage.local.get("eventExplorer.config").then(data => {
+  chrome.storage.local.get([
+    "eventExplorer.config", URL_SETTINGS_KEY, KEYWORD_PROMPTS_KEY
+  ]).then(data => {
     applyConfig(data["eventExplorer.config"] || "");
+    urlSettings = { ...urlSettings, ...(data[URL_SETTINGS_KEY] || {}) };
+    if (data[KEYWORD_PROMPTS_KEY] && typeof data[KEYWORD_PROMPTS_KEY] === "object" && !Array.isArray(data[KEYWORD_PROMPTS_KEY])) {
+      keywordPrompts = data[KEYWORD_PROMPTS_KEY];
+    }
   }).catch(() => {});
+
+  chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName !== "local") return;
+    if (changes[URL_SETTINGS_KEY]) {
+      urlSettings = { ...urlSettings, ...(changes[URL_SETTINGS_KEY].newValue || {}) };
+    }
+    if (changes[KEYWORD_PROMPTS_KEY]) {
+      const next = changes[KEYWORD_PROMPTS_KEY].newValue;
+      keywordPrompts = next && typeof next === "object" && !Array.isArray(next) ? next : {};
+    }
+  });
 })();

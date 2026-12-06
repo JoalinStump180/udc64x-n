@@ -110,8 +110,14 @@
     if (!match) return;
 
     // Stop the browser's default navigation synchronously, before asking the service worker.
-    event.preventDefault();
-    event.stopImmediatePropagation();
+    //if (urlSettings.blockNavigation) event.preventDefault();
+    
+    
+    //this is the dirty logic that i wanted. 
+    if (urlSettings.showPrompt) event.preventDefault();
+    
+    //this may control if : in a blocked site ,
+    //event.stopImmediatePropagation();
 
     const opensNewTab = event.type === "auxclick" || event.button === 1 ||
       event.ctrlKey || event.metaKey || event.shiftKey ||
