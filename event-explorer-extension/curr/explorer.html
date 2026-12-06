@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Event Explorer</title>
 <link rel="stylesheet" href="explorer.css">
+<style>
+  [hidden] { display:none !important; }
+  .go-time-target td { background:#fff2b3 !important; border-top:2px solid #d28b00; border-bottom:2px solid #d28b00; }
+  .go-time-target td:first-child { border-left:3px solid #d28b00; }
+  .go-time-target td:last-child { border-right:3px solid #d28b00; }
+  .filterRow label { font-weight:600; white-space:nowrap; }
+  .filterRow input, .filterRow select, .filterRow button { min-height:28px; box-sizing:border-box; }
+  .filterRow .hint { color:#666; font-size:12px; }
+  #goTimeStatus { min-width:180px; }
+</style>
 </head>
 <body>
   <header class="toolbar">
@@ -17,13 +27,43 @@
     <button id="exportBtn" type="button">Export JSON</button>
   </header>
 
-  <section class="filterbar">
-    <input id="searchInput" type="search" placeholder="Filter account, text, selector, source, URL…">
-    <select id="sourceFilter" aria-label="Filter source">
-      <option value="">All sources</option>
-      <option value="DOM">DOM</option>
-    </select>
-    <span id="countLabel">0 events</span>
+  <section class="filterbar" style="display:flex;flex-direction:column;align-items:stretch;gap:6px;">
+    <div class="filterRow" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+      <input id="searchInput" type="search" placeholder='Search (RAW): use "quoted phrases" to preserve spaces' style="flex:1;min-width:240px;">
+      <select id="sourceFilter" aria-label="Filter source">
+        <option value="">All sources</option>
+        <option value="DOM">DOM</option>
+        <option value="MSG">MSG</option>
+      </select>
+      <span id="countLabel">0 events</span>
+    </div>
+    <div id="relationBar" class="filterRow" hidden style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <span class="hint">Multiple tokens:</span>
+      <select id="searchMode" aria-label="Search relation">
+        <option value="RAW">RAW</option><option value="AND">AND</option><option value="OR">OR</option>
+      </select>
+      <span class="hint">RAW keeps the existing whole-query search; AND / OR combine tokens.</span>
+    </div>
+    <div class="filterRow" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+      <label for="fromTime">From</label>
+      <input id="fromTime" type="text" placeholder="YYYYMMDD HH:MM:SS" inputmode="numeric" style="width:178px;">
+      <button id="fromCalendarBtn" type="button" aria-label="Choose From date">📅</button>
+      <label for="toTime">To</label>
+      <input id="toTime" type="text" placeholder="YYYYMMDD HH:MM:SS" inputmode="numeric" style="width:178px;">
+      <button id="toCalendarBtn" type="button" aria-label="Choose To date">📅</button>
+      <input id="fromPicker" type="datetime-local" step="1" hidden>
+      <input id="toPicker" type="datetime-local" step="1" hidden>
+    </div>
+    <div class="filterRow" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+      <label for="goTime">GoTime</label>
+      <input id="goTime" type="text" placeholder="YYYYMMDD HH:MM:SS" inputmode="numeric" style="width:178px;">
+      <button id="goCalendarBtn" type="button" aria-label="Choose GoTime">📅</button>
+      <input id="goPicker" type="datetime-local" step="1" hidden>
+      <button id="goTimeBtn" type="button" class="primary">GoTime</button>
+      <button id="prevTimeBtn" type="button">Prev</button>
+      <button id="nextTimeBtn" type="button">Next</button>
+      <span id="goTimeStatus" class="hint" role="status" aria-live="polite"></span>
+    </div>
   </section>
 
   <main class="main">

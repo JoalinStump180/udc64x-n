@@ -1,3 +1,10 @@
+recommend control text bar 's content;
+
+logdiv: ytd-account-item-renderer
+thisaccount:msedge
+msg:message
+
+----------------------------
 hi ,when to manually in code, to control the active/deactive of the in-page selection   ?
 You can control this manually in content.js, inside the in-page link interception mechanism.
 

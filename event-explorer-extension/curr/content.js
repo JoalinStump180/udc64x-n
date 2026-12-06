@@ -4,6 +4,7 @@
 
   let rules = [];
   let account = "";
+  let messageMonitoringEnabled = false;
   let urlSettings = { enabled: true, showPrompt: true, blockNavigation: false, inPageSelectionEnabled: true };
   let keywordPrompts = {};
   const URL_SETTINGS_KEY = "eventExplorer.urlSettings";
@@ -14,6 +15,7 @@
   function parseConfig(source) {
     const parsed = [];
     let configuredAccount = "";
+    let configuredMessageMonitoring = false;
     const errors = [];
     String(source || "").split(/\r?\n/).forEach((raw, index) => {
       const line = raw.trim();
@@ -37,6 +39,15 @@
         return;
       }
 
+      if (directive === "msg") {
+        if (value.toLowerCase() === "message") {
+          configuredMessageMonitoring = true;
+        } else {
+          errors.push({ line: index + 1, message: 'Expected "msg: message"' });
+        }
+        return;
+      }
+
       if (directive !== "logdiv") {
         errors.push({ line: index + 1, message: `Unknown directive "${directive}"` });
         return;
@@ -50,13 +61,19 @@
       }
     });
 
-    return { rules: parsed, account: configuredAccount, errors };
+    return {
+      rules: parsed,
+      account: configuredAccount,
+      messageMonitoringEnabled: configuredMessageMonitoring,
+      errors
+    };
   }
 
   function applyConfig(source) {
     const result = parseConfig(source);
     rules = result.rules;
     account = result.account;
+    messageMonitoringEnabled = result.messageMonitoringEnabled;
   }
 
   function describeElement(element, selector) {
@@ -170,6 +187,84 @@
       }).catch(() => {});
     }
   }, true);
+
+
+  // Keep message-event logging useful while avoiding storage of obvious credentials.
+  function sanitizeMessageValue(value, depth = 0) {
+    if (depth > 4) return "[depth-limit]";
+    if (value === null || typeof value === "boolean" || typeof value === "number") return value;
+    if (typeof value === "string") {
+      return value
+        .replace(/\bBearer\s+[A-Za-z0-9._~+/-]+=*/gi, "Bearer [REDACTED]")
+        .replace(/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, "[JWT REDACTED]")
+        .replace(/([?&](?:access_token|id_token|token|auth|code)=)[^&#\s]+/gi, "$1[REDACTED]")
+        .slice(0, 1000);
+    }
+    if (Array.isArray(value)) {
+      return value.slice(0, 20).map(item => sanitizeMessageValue(item, depth + 1));
+    }
+    if (typeof value === "object") {
+      const output = {};
+      for (const [key, item] of Object.entries(value).slice(0, 40)) {
+        if (/(?:token|authorization|cookie|password|secret|credential)/i.test(key)) {
+          output[key] = "[REDACTED]";
+        } else {
+          output[key] = sanitizeMessageValue(item, depth + 1);
+        }
+      }
+      return output;
+    }
+    return String(value).slice(0, 300);
+  }
+
+  function describeMessageData(data) {
+    if (typeof data === "string") {
+      const trimmed = data.trim();
+      if ((trimmed.startsWith("{") && trimmed.endsWith("}")) ||
+          (trimmed.startsWith("[") && trimmed.endsWith("]"))) {
+        try { return sanitizeMessageValue(JSON.parse(trimmed)); } catch (_) {}
+      }
+      return sanitizeMessageValue(data);
+    }
+    try {
+      return sanitizeMessageValue(data);
+    } catch (_) {
+      return "[unavailable message data]";
+    }
+  }
+
+  // The listener is always installed, but only records events when `msg: message`
+  // is present in the Event Explorer configuration.
+  window.addEventListener("message", event => {
+    if (!messageMonitoringEnabled) return;
+
+    const safeData = describeMessageData(event.data);
+    let dataPreview;
+    try { dataPreview = JSON.stringify(safeData); }
+    catch (_) { dataPreview = String(safeData); }
+
+    chrome.runtime.sendMessage({
+      type: "EVENT_EXPLORER_ADD_EVENT",
+      event: {
+        account,
+        source: "MSG",
+        type: "message",
+        selector: "",
+        pageUrl: location.href,
+        pageTitle: document.title,
+        message: {
+          origin: String(event.origin || ""),
+          data: safeData
+        },
+        target: {
+          tag: "MESSAGE",
+          id: "",
+          className: "",
+          text: `origin=${String(event.origin || "")}; data=${String(dataPreview).slice(0, 2000)}`
+        }
+      }
+    }).catch(() => {});
+  }, false);
 
   chrome.runtime.onMessage.addListener(message => {
     if (message?.type === "EVENT_EXPLORER_CONFIG_UPDATE") {
