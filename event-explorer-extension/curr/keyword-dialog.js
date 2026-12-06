@@ -5,6 +5,8 @@ const extra = params.get("extra") || "";
 const originalUrl = params.get("url") || "";
 const tabId = Number(params.get("tabId"));
 const blocked = params.get("blocked") === "1";
+const linkPrompt = params.get("link") === "1";
+const newTab = params.get("newTab") === "1";
 
 document.getElementById("title").textContent = `Keyword: ${keyword}`;
 document.getElementById("prompt").textContent = prompt;
@@ -29,7 +31,9 @@ document.getElementById("cancel").addEventListener("click", async () => {
   try {
     const response = await chrome.runtime.sendMessage({
       type: "EVENT_EXPLORER_KEYWORD_CANCEL",
-      tabId
+      tabId,
+      link: linkPrompt,
+      newTab
     });
     if (!response?.ok) throw new Error(response?.error || "Could not cancel navigation.");
     window.close();

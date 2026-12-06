@@ -82,29 +82,35 @@ Notes / limitations
 - CSS selectors are evaluated in the page's document.
 
 
-URL keyword prompts (v0.2.2)
-----------------------------
-Edit background.js:
+URL keyword prompts and link confirmation (v0.2.4)
+---------------------------------------------------
+Configure the three URL behavior flags and keyword dictionary from the
+extension toolbar popup. Settings are stored in chrome.storage.local and apply
+without reloading the extension.
 
-const URL_KEYWORD_SETTINGS = {
-  enabled: true,
-  showPrompt: true,
-  blockNavigation: false
-};
+Keyword editor syntax:
+- One entry per line.
+- The first literal space separates the keyword from its prompt.
+- If there is no space, the keyword has an empty prompt.
+- Blank lines are ignored; duplicate keywords are rejected case-insensitively.
+- Matching is case-insensitive and checks the full URL (including path/query).
 
-- enabled: master switch for URL keyword prompts.
-- showPrompt: show a popup when a matching http(s) navigation starts.
-- blockNavigation: when true, matching main-frame requests are blocked until
-  the prompt's Continue button is clicked. Cancel goes back to the previous
-  page, or closes the tab if it has no previous history entry. Blocking uses
-  declarativeNetRequest; Continue adds a temporary
-  exact-URL allow rule, then removes it after navigation commits or errors.
-- When blockNavigation is true, the prompt is shown even if showPrompt is false.
+When Block Navigation is enabled:
+- Entering or navigating directly to a matching URL uses the existing
+  Continue / Cancel prompt flow.
+- Clicking an in-page link whose destination matches a keyword is intercepted
+  before navigation and opens the same Continue / Cancel prompt.
+- Continue opens the link destination. Cancel leaves the current page alone.
+- Ctrl-click, middle-click, and links with a non-_self target are handled as
+  new-tab requests; Continue opens the destination in that new tab, while
+  Cancel closes the temporary blank tab.
+- A link whose destination does not match a keyword navigates normally,
+  regardless of whether the current page URL contains a keyword.
 
-Edit KEYWORD_PROMPTS in background.js to add/remove URL substrings and messages.
-Matching is case-insensitive and checks the full URL (including path and query).
+When Block Navigation is enabled, a matching URL prompt is shown even if
+Show Prompt is disabled. The existing omnibox shortcut "ee <keyword>" remains
+available separately.
 
-After editing extension source files, open chrome://extensions or
-edge://extensions and click Reload. A browser restart is not required.
-
-The existing omnibox shortcut "ee <keyword>" remains available separately.
+After installing or updating the extension, open chrome://extensions or
+edge://extensions and click Reload. Existing tabs may need to be refreshed once
+so the updated content script is loaded.

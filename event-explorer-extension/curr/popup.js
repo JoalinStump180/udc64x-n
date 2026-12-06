@@ -1,30 +1,39 @@
 const SETTINGS_KEY = "eventExplorer.urlSettings";
 const DICTIONARY_KEY = "eventExplorer.keywordPrompts";
-const DEFAULT_SETTINGS = { enabled: true, showPrompt: true, blockNavigation: false };
+const DEFAULT_SETTINGS = { enabled: true, showPrompt: true, blockNavigation: false, inPageSelectionEnabled: true };
 const $ = id => document.getElementById(id);
 let dictionary = {};
 
 function toEditorText(value) {
-  return Object.entries(value || {}).map(([keyword, prompt]) => `${keyword}: ${prompt ?? ""}`).join("\n");
+  return Object.entries(value || {}).map(([keyword, prompt]) => `${keyword} ${prompt ?? ""}`).join("\n");
 }
 
 function parseDictionary(source) {
   const dictionary = {};
   const errors = [];
-  source.split(/\r?\n/).forEach((raw, index) => {
-    const line = raw.trim();
-    if (!line) return;
-    const colon = line.indexOf(":");
-    if (colon === -1) { errors.push(`Line ${index + 1}: missing colon.`); return; }
-    const keyword = line.slice(0, colon).trim();
-    const prompt = line.slice(colon + 1).trim();
-    if (!keyword) { errors.push(`Line ${index + 1}: keyword cannot be empty.`); return; }
+
+  String(source || "").split(/\r?\n/).forEach((raw, index) => {
+    if (!raw.trim()) return;
+
+    // The first literal space separates keyword from prompt.
+    const delimiter = raw.indexOf(" ");
+    const keyword = delimiter === -1 ? raw.trim() : raw.slice(0, delimiter);
+    const prompt = delimiter === -1 ? "" : raw.slice(delimiter + 1);
+
+    if (!keyword) {
+      errors.push(`Line ${index + 1}: keyword cannot be empty.`);
+      return;
+    }
+
     const normalized = keyword.toLowerCase();
     if (Object.keys(dictionary).some(existing => existing.toLowerCase() === normalized)) {
-      errors.push(`Line ${index + 1}: duplicate keyword "${keyword}" (matching is case-insensitive).`); return;
+      errors.push(`Line ${index + 1}: duplicate keyword "${keyword}" (matching is case-insensitive).`);
+      return;
     }
+
     dictionary[keyword] = prompt;
   });
+
   return { dictionary, errors };
 }
 
@@ -39,6 +48,7 @@ async function load() {
   $("enabled").checked = !!settings.enabled;
   $("showPrompt").checked = !!settings.showPrompt;
   $("blockNavigation").checked = !!settings.blockNavigation;
+  $("inPageSelectionEnabled").checked = !!settings.inPageSelectionEnabled;
   dictionary = data[DICTIONARY_KEY] && typeof data[DICTIONARY_KEY] === "object" ? data[DICTIONARY_KEY] : {
     eporner: "This is a test prompt.",
     backup: "Are you sure you want to perform a backup?",
@@ -51,7 +61,8 @@ $("save").addEventListener("click", async () => {
   const settings = {
     enabled: $("enabled").checked,
     showPrompt: $("showPrompt").checked,
-    blockNavigation: $("blockNavigation").checked
+    blockNavigation: $("blockNavigation").checked,
+    inPageSelectionEnabled: $("inPageSelectionEnabled").checked
   };
   try {
     await chrome.storage.local.set({ [SETTINGS_KEY]: settings, [DICTIONARY_KEY]: dictionary });

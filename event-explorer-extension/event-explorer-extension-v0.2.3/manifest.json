@@ -1,0 +1,41 @@
+{
+  "manifest_version": 3,
+  "name": "Event Explorer",
+  "version": "0.2.3",
+  "description": "Configurable webpage event logger with a Side Panel explorer.",
+  "permissions": [
+    "declarativeNetRequest",
+    "sidePanel",
+    "storage",
+    "tabs",
+    "webNavigation"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Event Explorer Settings",
+    "default_popup": "popup.html"
+  },
+  "side_panel": {
+    "default_path": "explorer.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false
+    }
+  ],
+  "omnibox": {
+    "keyword": "ee"
+  }
+}

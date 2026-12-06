@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Event Explorer Settings</title>
+  <link rel="stylesheet" href="popup.css">
+  <script src="popup.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="eyebrow">EVENT EXPLORER</div>
+      <h1>Settings</h1>
+    </header>
+
+    <section>
+      <h2>URL keyword detection</h2>
+      <label class="setting"><span><strong>Enabled</strong><small>Master switch for URL keyword detection</small></span><input id="enabled" type="checkbox"></label>
+      <label class="setting"><span><strong>Show Prompt</strong><small>Display a dialog when a keyword matches</small></span><input id="showPrompt" type="checkbox"></label>
+      <label class="setting"><span><strong>Block Navigation</strong><small>Wait for confirmation before loading the matching page</small></span><input id="blockNavigation" type="checkbox"></label>
+    </section>
+
+    <section>
+      <div class="section-heading"><div><h2>Keyword dictionary</h2><small id="keyword-count">Loading…</small></div><button id="edit-keywords" class="secondary" type="button">Configure Keywords</button></div>
+      <p class="hint">Each line: <code>keyword: prompt</code>. The prompt may be empty.</p>
+    </section>
+
+    <div class="actions"><button id="open-explorer" class="secondary" type="button">Open Event Explorer</button><button id="save" type="button">Save</button></div>
+    <p id="status" role="status" aria-live="polite"></p>
+  </main>
+
+  <dialog id="keyword-dialog">
+    <form method="dialog" id="keyword-form">
+      <h2>Configure Keywords</h2>
+      <p class="hint">One entry per line. Split at the first colon. Blank lines are ignored; an empty prompt is allowed.</p>
+      <textarea id="keyword-text" spellcheck="false" rows="12" aria-label="Keyword dictionary"></textarea>
+      <p id="keyword-error" class="error" role="alert"></p>
+      <div class="actions"><button id="cancel-keywords" class="secondary" type="button">Cancel</button><button id="save-keywords" type="button">Save Keywords</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
