@@ -1,6 +1,50 @@
-const EVENTS_KEY = "eventExplorer.events";
+const EVENTS_KEY = "eventExplorer.events"; // legacy single key (kept for migration)
+const EVENTS_PREFIX = "eventExplorer.events.";
 const CONFIG_KEY = "eventExplorer.config";
 const MAX_EVENTS = 1500;
+
+function pad2(n) { return String(n).padStart(2, "0"); }
+
+function yyyymmdd(date) {
+  const d = new Date(date);
+  if (Number.isNaN(d.getTime())) return null;
+  return `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}`;
+}
+
+function dayKeyFromDate(date) {
+  const stamp = yyyymmdd(date);
+  return stamp ? EVENTS_PREFIX + stamp : null;
+}
+
+function dayKeysBetween(fromMs, toMs) {
+  const start = new Date(fromMs);
+  const end = new Date(toMs);
+  start.setHours(0, 0, 0, 0);
+  end.setHours(0, 0, 0, 0);
+  const keys = [];
+  for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+    const stamp = yyyymmdd(d);
+    if (stamp) keys.push(EVENTS_PREFIX + stamp);
+  }
+  return keys;
+}
+
+async function loadEventsForRange(fromMs, toMs) {
+  const keys = dayKeysBetween(fromMs, toMs);
+  if (!keys.length) return [];
+  const data = await chrome.storage.local.get(keys);
+  const out = [];
+  for (const key of keys) {
+    const arr = data[key];
+    if (Array.isArray(arr)) out.push(...arr);
+  }
+  return out;
+}
+
+async function listAllEventDayKeys() {
+  const all = await chrome.storage.local.get(null);
+  return Object.keys(all).filter(k => k.startsWith(EVENTS_PREFIX));
+}
 
 // URL keyword settings and dictionary are stored in chrome.storage.local.
 const URL_SETTINGS_KEY = "eventExplorer.urlSettings";
@@ -265,8 +309,18 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     }
 
     if (message.type === "EVENT_EXPLORER_GET_STATE") {
-      const data = await chrome.storage.local.get([CONFIG_KEY, EVENTS_KEY]);
-      sendResponse({ config: data[CONFIG_KEY] || "", events: Array.isArray(data[EVENTS_KEY]) ? data[EVENTS_KEY] : [] });
+      const configData = await chrome.storage.local.get(CONFIG_KEY);
+      let events = [];
+      const fromMs = Number(message.fromMs);
+      const toMs = Number(message.toMs);
+      if (Number.isFinite(fromMs) && Number.isFinite(toMs) && fromMs <= toMs) {
+        events = await loadEventsForRange(fromMs, toMs);
+      } else {
+        // No range supplied: load today only as a safe default
+        const now = Date.now();
+        events = await loadEventsForRange(now, now);
+      }
+      sendResponse({ config: configData[CONFIG_KEY] || "", events });
       return;
     }
     if (message.type === "EVENT_EXPLORER_SET_CONFIG") {
@@ -280,42 +334,68 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       sendResponse({ ok: true }); return;
     }
     if (message.type === "EVENT_EXPLORER_ADD_EVENT") {
-      const data = await chrome.storage.local.get(EVENTS_KEY);
-      const events = Array.isArray(data[EVENTS_KEY]) ? data[EVENTS_KEY] : [];
       const event = {
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        timestamp: new Date().toISOString(), tabId: sender.tab?.id ?? null,
-        pageUrl: sender.tab?.url || message.event?.pageUrl || "", ...message.event
+        timestamp: new Date().toISOString(),
+        tabId: sender.tab?.id ?? null,
+        pageUrl: sender.tab?.url || message.event?.pageUrl || "",
+        ...message.event
       };
+      const key = dayKeyFromDate(event.timestamp);
+      if (!key) {
+        sendResponse({ ok: false, error: "Could not determine day key." });
+        return;
+      }
+      const data = await chrome.storage.local.get(key);
+      const events = Array.isArray(data[key]) ? data[key] : [];
       events.push(event);
       if (events.length > MAX_EVENTS) events.splice(0, events.length - MAX_EVENTS);
-      await chrome.storage.local.set({ [EVENTS_KEY]: events });
-      sendResponse({ ok: true, event }); return;
+      await chrome.storage.local.set({ [key]: events });
+      sendResponse({ ok: true, event });
+      return;
     }
     if (message.type === "EVENT_EXPLORER_IMPORT_EVENTS") {
       const incoming = Array.isArray(message.events) ? message.events : [];
-      const data = await chrome.storage.local.get(EVENTS_KEY);
-      const existing = Array.isArray(data[EVENTS_KEY]) ? data[EVENTS_KEY] : [];
-      const identity = event => event?.id != null
-        ? `${String(event.account || "")}::id::${String(event.id)}`
-        : `${String(event.account || "")}::fallback::${[event?.timestamp, event?.source, event?.type, event?.selector, event?.pageUrl, event?.target?.text].map(v => String(v ?? "")).join("|")}`;
-      const seen = new Set(existing.map(identity));
-      let added = 0;
+      const byDay = new Map();
       for (const raw of incoming) {
         if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
         const event = { ...raw };
         if (!event.account && message.importAccount) event.account = String(message.importAccount);
-        const key = identity(event);
-        if (seen.has(key)) continue;
-        seen.add(key); existing.push(event); added++;
+        const key = dayKeyFromDate(event.timestamp || Date.now());
+        if (!key) continue;
+        if (!byDay.has(key)) byDay.set(key, []);
+        byDay.get(key).push(event);
       }
-      if (existing.length > MAX_EVENTS) existing.splice(0, existing.length - MAX_EVENTS);
-      await chrome.storage.local.set({ [EVENTS_KEY]: existing });
-      sendResponse({ ok: true, added, skipped: incoming.length - added, total: existing.length }); return;
+
+      let added = 0;
+      const identity = event => event?.id != null
+        ? `${String(event.account || "")}::id::${String(event.id)}`
+        : `${String(event.account || "")}::fallback::${[event?.timestamp, event?.source, event?.type, event?.selector, event?.pageUrl, event?.target?.text].map(v => String(v ?? "")).join("|")}`;
+
+      for (const [key, batch] of byDay) {
+        const data = await chrome.storage.local.get(key);
+        const existing = Array.isArray(data[key]) ? data[key] : [];
+        const seen = new Set(existing.map(identity));
+        for (const event of batch) {
+          const idKey = identity(event);
+          if (seen.has(idKey)) continue;
+          seen.add(idKey);
+          existing.push(event);
+          added++;
+        }
+        if (existing.length > MAX_EVENTS) existing.splice(0, existing.length - MAX_EVENTS);
+        await chrome.storage.local.set({ [key]: existing });
+      }
+      sendResponse({ ok: true, added, skipped: incoming.length - added, total: added });
+      return;
     }
     if (message.type === "EVENT_EXPLORER_CLEAR_EVENTS") {
-      await chrome.storage.local.set({ [EVENTS_KEY]: [] });
-      sendResponse({ ok: true }); return;
+      const keys = await listAllEventDayKeys();
+      if (keys.length) await chrome.storage.local.remove(keys);
+      // also clear legacy key if present
+      await chrome.storage.local.remove(EVENTS_KEY);
+      sendResponse({ ok: true });
+      return;
     }
   })().catch(error => sendResponse({ ok: false, error: String(error) }));
   return true;

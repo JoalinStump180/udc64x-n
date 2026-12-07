@@ -1,5 +1,7 @@
 const EVENTS_KEY = "eventExplorer.events";
+const EVENTS_PREFIX = "eventExplorer.events.";
 const CONFIG_KEY = "eventExplorer.config";
+const FILTERS_KEY = "eventExplorer.filters";
 
 const rowsEl = document.getElementById("eventRows");
 const emptyEl = document.getElementById("emptyState");
@@ -7,7 +9,6 @@ const detailsEl = document.getElementById("details");
 const searchEl = document.getElementById("searchInput");
 const sourceEl = document.getElementById("sourceFilter");
 const searchModeEl = document.getElementById("searchMode");
-const relationBarEl = document.getElementById("relationBar");
 const fromEl = document.getElementById("fromTime");
 const toEl = document.getElementById("toTime");
 const fromPickerEl = document.getElementById("fromPicker");
@@ -36,40 +37,30 @@ function send(type, extra = {}) {
 }
 
 function parseConfig(text) {
+  // UI accepts any text. No validation errors are produced here.
+  // content.js is the only place that interprets the config.
   const rules = [];
-  const errors = [];
+  const errors = []; // always empty
   let account = "";
   let accountSeen = false;
 
-  String(text).split(/\r?\n/).forEach((raw, index) => {
+  String(text).split(/\r?\n/).forEach((raw) => {
     const line = raw.trim();
-    if (!line || line.startsWith("#")) return;
+    if (!line || line.startsWith("#") || line.startsWith("//")) return;
 
     const match = line.match(/^([a-z][a-z0-9_-]*)\s*:\s*(.+)$/i);
-    if (!match) {
-      errors.push(`Line ${index + 1}: expected "directive: value"`);
-      return;
-    }
+    if (!match) return; // ignore free-form remarks
 
     const directive = match[1].toLowerCase();
     const value = match[2].trim();
 
-    if (directive === "thisaccount") {
-      if (accountSeen) errors.push(`Line ${index + 1}: only one thisaccount directive is allowed`);
-      else { account = value; accountSeen = true; }
-      return;
-    }
-
-    if (directive !== "logdiv") {
-      errors.push(`Line ${index + 1}: unsupported directive "${match[1]}"`);
-      return;
-    }
-    try {
-      document.querySelector(value);
+    if (directive === "thisaccount" && !accountSeen) {
+      account = value;
+      accountSeen = true;
+    } else if (directive === "logdiv") {
       rules.push({ directive: "logdiv", selector: value });
-    } catch (error) {
-      errors.push(`Line ${index + 1}: invalid selector — ${error.message}`);
     }
+    // msg and everything else are silently ignored here
   });
 
   return { rules, account, errors };
@@ -157,9 +148,8 @@ function getVisibleEvents() {
 }
 
 function updateSearchModeControls() {
-  const showRelations = parseSearchTokens(searchEl.value).length > 1;
-  relationBarEl.hidden = !showRelations;
-  if (!showRelations && searchMode !== "RAW") searchMode = "RAW";
+  // RAW / AND / OR is always visible.
+  // Preserve the user's selected search mode.
   searchModeEl.value = searchMode;
 }
 
@@ -277,11 +267,50 @@ function goToNearestTime() {
   render();
 }
 
-async function loadState() {
-  const state = await send("EVENT_EXPLORER_GET_STATE");
+async function saveFilters() {
+  const filters = {
+    from: fromEl.value || "",
+    to: toEl.value || ""
+  };
+  try {
+    await chrome.storage.local.set({ [FILTERS_KEY]: filters });
+  } catch (_) {}
+}
+
+function currentRangeMs() {
+  const fromMs = fromEl.value ? parseTimestampInput(fromEl.value) : null;
+  const toMs = toEl.value ? parseTimestampInput(toEl.value) : null;
+  // If both are set and valid, use them. Otherwise default to today.
+  if (fromMs !== null && toMs !== null && fromMs <= toMs) {
+    return { fromMs, toMs };
+  }
+  const now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0).getTime();
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999).getTime();
+  return { fromMs: start, toMs: end };
+}
+
+async function loadEventsForCurrentRange() {
+  const { fromMs, toMs } = currentRangeMs();
+  const state = await send("EVENT_EXPLORER_GET_STATE", { fromMs, toMs });
   allEvents = Array.isArray(state?.events) ? state.events : [];
-  configText.value = state?.config || "";
-  document.getElementById("monitorState").textContent = "Ready";
+  if (state?.config != null) configText.value = state.config;
+  return state;
+}
+
+async function loadState() {
+  // 1. Restore From/To first
+  try {
+    const saved = await chrome.storage.local.get(FILTERS_KEY);
+    const filters = saved[FILTERS_KEY];
+    if (filters && typeof filters === "object") {
+      if (typeof filters.from === "string") fromEl.value = filters.from;
+      if (typeof filters.to === "string") toEl.value = filters.to;
+    }
+  } catch (_) {}
+
+  // 2. Use the restored range to load only matching day keys
+  await loadEventsForCurrentRange();
   statusEl.textContent = "Configuration loaded";
   render();
 }
@@ -333,6 +362,30 @@ document.getElementById("exportBtn").addEventListener("click", async () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 
+document.getElementById("selfTestBtn").addEventListener("click", async () => {
+  statusEl.textContent = "Self-test: posting message on active tab…";
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab?.id || !tab.url || !/^https?:/.test(tab.url)) {
+      statusEl.textContent = "Self-test: open a normal http(s) page first.";
+      return;
+    }
+    await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: () => {
+        window.postMessage({
+          type: "EVENT_EXPLORER_SELF_TEST",
+          text: "self-test message",
+          at: new Date().toISOString()
+        }, "*");
+      }
+    });
+    statusEl.textContent = "Self-test: postMessage sent. Check events if msg: message is enabled.";
+  } catch (error) {
+    statusEl.textContent = `Self-test failed: ${error.message}`;
+  }
+});
+
 document.getElementById("importBtn").addEventListener("click", () => {
   importFile.value = "";
   importFile.click();
@@ -374,11 +427,13 @@ searchEl.addEventListener("input", () => {
 });
 searchModeEl.addEventListener("change", () => { searchMode = searchModeEl.value; render(); });
 sourceEl.addEventListener("change", render);
-[fromEl, toEl].forEach(input => input.addEventListener("change", () => {
+[fromEl, toEl].forEach(input => input.addEventListener("change", async () => {
   activeGoTimeId = null;
   goTimeMatches = [];
   goTimeIndex = -1;
   goTimeStatusEl.textContent = "";
+  await saveFilters();
+  await loadEventsForCurrentRange();
   render();
 }));
 
@@ -412,13 +467,12 @@ document.querySelectorAll("thead th[data-sort]").forEach(th => {
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
-  if (changes[EVENTS_KEY]) {
-    allEvents = changes[EVENTS_KEY].newValue || [];
-    render();
+  const touchedDay = Object.keys(changes).some(k => k.startsWith(EVENTS_PREFIX) || k === EVENTS_KEY);
+  if (touchedDay) {
+    loadEventsForCurrentRange().then(() => render()).catch(() => {});
   }
 });
 
 loadState().catch(error => {
   statusEl.textContent = `Error: ${error.message}`;
-  document.getElementById("monitorState").textContent = "Error";
 });

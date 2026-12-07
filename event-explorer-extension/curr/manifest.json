@@ -8,6 +8,8 @@
     "sidePanel",
     "storage",
     "tabs",
+    "scripting",
+    "activeTab",
     "webNavigation"
   ],
   "host_permissions": [
