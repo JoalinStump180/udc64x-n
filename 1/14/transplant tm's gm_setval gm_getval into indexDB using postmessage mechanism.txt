@@ -1,0 +1,160 @@
+
+
+
+
+const SNAPS_KEY = "ytCueSnaps";
+
+  function snapKey(videoId, slot) {
+    return videoId + "|" + slot;
+  }
+
+  function loadSnaps() {
+    try {
+      const rows = GM_getValue(SNAPS_KEY, []);
+      return Array.isArray(rows) ? rows : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveSnaps(rows) {
+    GM_setValue(SNAPS_KEY, rows);
+  }
+
+  async function getSnap(videoId, slot) {
+    const key = snapKey(videoId, slot);
+    return loadSnaps().find((row) => row.key === key) || null;
+  }
+
+  async function putSnap(row) {
+    const rows = loadSnaps().filter((item) => item.key !== row.key);
+    rows.push(row);
+    saveSnaps(rows);
+  }
+
+  async function allSnaps() {
+    return loadSnaps();
+  }
+
+  async function snapsFor(videoId) {
+    const rows = await allSnaps();
+    return rows.filter((r) => r.videoId === videoId).sort((a, b) => a.slot - b.slot);
+  }
+
+  async function deleteWhere(pred) {
+    saveSnaps(loadSnaps().filter((row) => !pred(row)));
+  }
+
+
+---------------------------------------------------
+
+const HUB_ORIGIN = "http://localhost:8080";
+  const HUB_URL = `${HUB_ORIGIN}/hub.html`;
+  const HUB_CHANNEL = "idb-hub";
+  const HUB_TIMEOUT_MS = 5000;
+
+  let hubIframe = null;
+  let hubReady = false;
+  const hubReadyWaiters = [];
+  const hubPending = new Map();
+  let hubListenerBound = false;
+
+  function ensureHubBridge() {
+    if (!hubIframe || !hubIframe.isConnected) {
+      hubIframe = document.createElement("iframe");
+      hubIframe.src = HUB_URL;
+      hubIframe.style.display = "none";
+      hubIframe.setAttribute("aria-hidden", "true");
+      (document.body || document.documentElement).appendChild(hubIframe);
+    }
+
+    if (hubListenerBound) return;
+    hubListenerBound = true;
+
+    window.addEventListener("message", (event) => {
+      if (event.origin !== HUB_ORIGIN) return;
+      if (hubIframe && hubIframe.contentWindow && event.source !== hubIframe.contentWindow) return;
+
+      const msg = event.data;
+      if (!msg || typeof msg !== "object" || msg.channel !== HUB_CHANNEL) return;
+
+      if (msg.type === "hub-ready") {
+        hubReady = true;
+        while (hubReadyWaiters.length) {
+          const fn = hubReadyWaiters.shift();
+          fn();
+        }
+        return;
+      }
+
+      const entry = hubPending.get(msg.reqId);
+      if (!entry) return;
+      clearTimeout(entry.timer);
+      hubPending.delete(msg.reqId);
+
+      if (msg.ok) entry.resolve(msg.data);
+      else entry.reject(new Error(msg.error || "Hub operation failed"));
+    });
+  }
+
+  function waitForHub() {
+    ensureHubBridge();
+    if (hubReady) return Promise.resolve();
+    return new Promise((resolve) => {
+      hubReadyWaiters.push(resolve);
+      setTimeout(resolve, 300);
+    });
+  }
+
+  async function callHub(op, payload = {}) {
+    await waitForHub();
+    if (!hubIframe || !hubIframe.contentWindow) {
+      throw new Error("Hub iframe unavailable");
+    }
+
+    const reqId = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        hubPending.delete(reqId);
+        reject(new Error(`Hub timeout on ${op}`));
+      }, HUB_TIMEOUT_MS);
+
+      hubPending.set(reqId, { resolve, reject, timer });
+      hubIframe.contentWindow.postMessage(
+        { channel: HUB_CHANNEL, reqId, op, payload },
+        HUB_ORIGIN
+      );
+    });
+  }
+
+  function snapKey(videoId, slot) {
+    return videoId + "|" + slot;
+  }
+
+  async function getSnap(videoId, slot) {
+    return await callHub("get", { key: snapKey(videoId, slot) });
+  }
+
+  async function putSnap(row) {
+    await callHub("put", { record: row });
+  }
+
+  async function allSnaps() {
+    const rows = await callHub("getAll");
+    return Array.isArray(rows) ? rows : [];
+  }
+
+  async function snapsFor(videoId) {
+    const rows = await allSnaps();
+    return rows.filter((r) => r.videoId === videoId).sort((a, b) => a.slot - b.slot);
+  }
+
+  async function deleteWhere(pred) {
+    const rows = await allSnaps();
+    const toDelete = rows.filter((row) => pred(row));
+    for (const row of toDelete) {
+      if (row && row.key) {
+        await callHub("delete", { key: row.key });
+      }
+    }
+  }

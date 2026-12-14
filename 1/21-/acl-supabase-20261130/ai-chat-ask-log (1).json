@@ -1,0 +1,48 @@
+{
+  "records": [
+    {
+      "convKey": "route-1791374972739|search",
+      "platform": "route-1791374972739",
+      "conversationId": "search",
+      "url": "https://www.google.com/search?q=akane&sca_esv=dd8382e2423519fc&sxsrf=AKL5yDi8hzitEfsLz0bv9mquR2b8MMAcdQ%3A1796016869194&ei=5QoNa5utC_OQvr0PjvCCuQU&biw=1440&bih=693&uact=5&oq=akane&gs_lp=Egxnd3Mtd2l6LXNlcnAiBWFrYW5lMgoQABiABBiKBRhDMgoQLhiABBiKBRhDMgoQLhiABBiKBRhDMgoQLhiABBiKBRhDMgoQLhiABBiKBRhDMgoQABiABBiKBRhDMgoQABiABBiKBRhDMgoQABiABBiKBRhDMgsQLhiABBjHARivATIFEAAYgARIvxNQoAJYtxJwAngCkAEAmAGvA6ABxQyqAQUzLTIuMrgBA8gBAPgBAZgCB6AC-A3CAgQQABhHwgIFEC4YgATCAgkQLhiABBgKGAvCAg8QLhiABBgKGAsYxwEY0QPCAgwQABiABBgKGAsYtAfCAgkQABiABBgKGAvCAhgQLhiABBgKGAsYlwUY3AQY3gQY4ATYAQGYAwCIBgGQBgi6BgYIARABGBSSBwczLjMtMS4zoAeiarIHBTMtMS4zuAevDcIHBTMtMy40yAeNAYAIAQ&sclient=gws-wiz-serp",
+      "title": "akane - Google Search",
+      "titleLocked": false,
+      "account": "",
+      "date": "2026-11-30",
+      "time": "13:33:36",
+      "comments": "",
+      "askCount": 2,
+      "answerCount": 0,
+      "createdAt": 1796016816255,
+      "updatedAt": 1796016841025,
+      "id": 1
+    }
+  ],
+  "asks": [
+    {
+      "recordKey": "route-1791374972739|search|onMsg|1796016816255-enter",
+      "convKey": "route-1791374972739|search",
+      "platform": "route-1791374972739",
+      "conversationId": "search",
+      "text": "akane     logask enter",
+      "ts": 1796016816255,
+      "responseId": "",
+      "localIndex": 1,
+      "source": "onMsg",
+      "createdAt": 1796016816319
+    },
+    {
+      "recordKey": "route-1791374972739|search|onMsg|1796016841025-enter",
+      "convKey": "route-1791374972739|search",
+      "platform": "route-1791374972739",
+      "conversationId": "search",
+      "text": "akane nagase     logask enter",
+      "ts": 1796016841025,
+      "responseId": "",
+      "localIndex": 2,
+      "source": "onMsg",
+      "createdAt": 1796016841039
+    }
+  ],
+  "answers": []
+}

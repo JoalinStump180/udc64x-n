@@ -1,0 +1,53 @@
+/* Dictionary words are subtly marked but remain part of the original text. */
+.dict-word {
+  background: rgba(255, 213, 79, .30);
+  border-bottom: 1px dotted #a87900;
+  border-radius: 2px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: rgba(255, 193, 7, .25);
+}
+.dict-word:hover, .dict-word:focus {
+  background: rgba(255, 193, 7, .52);
+  outline: 1px solid rgba(160, 110, 0, .45);
+  outline-offset: 1px;
+}
+#bible-dictionary-popup {
+  position: fixed;
+  z-index: 2147483000;
+  max-height: min(55vh, 420px);
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 13px 15px;
+  color: #242424;
+  background: #fffef8;
+  border: 1px solid #c8ad65;
+  border-radius: 9px;
+  box-shadow: 0 5px 24px rgba(0,0,0,.24);
+  font: 15px/1.55 Arial, sans-serif;
+  text-align: left;
+}
+#bible-dictionary-popup[hidden] { display: none !important; }
+#bible-dictionary-popup .bd-popup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 8px;
+  padding: 0 0 7px;
+  border-bottom: 1px solid #e6d8b4;
+  font-size: 17px;
+}
+#bible-dictionary-popup .bd-popup-close {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: #eee7d6;
+  color: #333;
+  font-size: 22px;
+  line-height: 24px;
+  cursor: pointer;
+}
+#bible-dictionary-popup .bd-popup-definition { white-space: pre-wrap; }
