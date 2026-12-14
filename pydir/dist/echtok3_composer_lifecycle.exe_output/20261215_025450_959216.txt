@@ -1,8 +1,0 @@
-=== COMPOSER / CONTROL LIFETIME ENDED ===
-Timestamp : 2026-12-15 02:54:50
-Reason    : UIA element became unavailable (HRESULT=80040201)
-Control   : (6951732, 0, 0, '', 'V:\\Downloads', 'CabinetWClass', (6820, 978057952, 0))
-Title     : V:\Downloads
-Length    : 94
-=== TEXT ===
-hol - ---- Compiling Python to stand-alone bin on win10 - Google Gemini - 20261215-025331.html
