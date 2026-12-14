@@ -1,0 +1,20 @@
+=== COMPOSER / CONTROL LIFETIME ENDED ===
+Timestamp : 2026-12-15 02:49:11
+Reason    : UIA element became unavailable (HRESULT=80040201)
+Control   : (6689428, 0, 0, '', 'hol - ---- Google and 2 more pages - Profile 1 - Microsoft\u200b ', 'Chrome_WidgetWin_1', (42, 6951490, 4, 757, 8, 22))
+Title     : hol - ---- Google and 2 more pages - Profile 1 - Microsoft​ 
+Length    : 20
+=== TEXT ===
+你好    橘子   狐狸  兔子 , 
+
+=== SEGMENTS (list_A) ===
+pos=0  'hk'
+pos=2  '    '
+pos=5  ' '
+pos=6  '句子'
+pos=6  '橘子'
+pos=8  ' '
+pos=9  '  '
+pos=11  '狐狸  '
+pos=15  '兔子'
+pos=17  ' , '

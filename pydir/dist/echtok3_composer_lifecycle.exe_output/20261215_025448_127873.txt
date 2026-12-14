@@ -1,0 +1,8 @@
+=== COMPOSER / CONTROL LIFETIME ENDED ===
+Timestamp : 2026-12-15 02:54:48
+Reason    : UIA element became unavailable (HRESULT=80040201)
+Control   : (54922332, 0, 0, '', 'V:\\udc64x\\dist\\echtok3_composer_lifecycle.exe_output', 'CabinetWClass', (6820, 1608227936, 0))
+Title     : V:\udc64x\dist\echtok3_composer_lifecycle.exe_output
+Length    : 26
+=== TEXT ===
+20261215_025422_618488.txt

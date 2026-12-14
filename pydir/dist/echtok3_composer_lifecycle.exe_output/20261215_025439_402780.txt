@@ -1,0 +1,17 @@
+=== COMPOSER / CONTROL LIFETIME ENDED ===
+Timestamp : 2026-12-15 02:54:39
+Reason    : UIA element became unavailable (HRESULT=80040201)
+Control   : (6689428, 0, 0, '', 'Composer Dumplogic Improvement ytc_none ---- 20261215 time02', 'Chrome_WidgetWin_1', (42, 33294912, 4, 323, 8, 8913))
+Title     : Composer Dumplogic Improvement ytc_none ---- 20261215 time02
+Length    : 10
+=== TEXT ===
+你好 西瓜  葡萄 
+
+=== SEGMENTS (list_A) ===
+pos=0  'ni'
+pos=0  '\n'
+pos=0  '你好 '
+pos=3  '西瓜 '
+pos=6  ' '
+pos=7  '葡萄'
+pos=9  ' '

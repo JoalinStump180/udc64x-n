@@ -1,0 +1,19 @@
+[2026-12-15 02:17:59] Window: V:\udc64x\dist
+[2026-12-15 02:18:01] Window: Administrator: C:\WINDOWS\system32\cmd.exe
+[2026-12-15 02:18:01] Window: Select Administrator: C:\WINDOWS\system32\cmd.exe
+UKWRT: [   1] wim                  2026-12-15 02:18:02 Select Administrator: C:\WINDOWS\system32\cmd.exe 
+[2026-12-15 02:18:02] Window: Administrator: C:\WINDOWS\system32\cmd.exe
+UKWRT: [   1]  jcxkey                  2026-12-15 02:18:04 Administrator: C:\WINDOWS\system32\cmd.exe 
+[2026-12-15 02:18:04] Window: Administrator: C:\WINDOWS\system32\cmd.exe - wim  jcxkey
+[2026-12-15 02:18:04] Window: Administrator: C:\WINDOWS\system32\cmd.exe
+[2026-12-15 02:18:06] Window: V:\udc64x\dist
+[2026-12-15 02:18:07] Window: V:\udc64x\dist\jcxkeylog2_exe.exe_output
+[2026-12-15 02:18:10] Window: V:\udc64x\dist\jcxkeylog2_exe.exe_output\keyfile---20261215.txt - Notepad2 (Administrator)
+[2026-12-15 02:18:12] Window: V:\udc64x\dist\jcxkeylog2_exe.exe_output
+[2026-12-15 02:18:12] Window: V:\udc64x\dist
+UKWRT: [   1] r                  2026-12-15 02:18:22 V:\udc64x\dist 
+[2026-12-15 02:18:22] Window: Run
+UKWRT: [   1] cmd                  2026-12-15 02:18:23 Run 
+[2026-12-15 02:18:23] Window: Program Manager
+UKWRT: [   1] tsk                  2026-12-15 02:18:23 Program Manager 
+[2026-12-15 02:18:23] Window: Administrator: C:\WINDOWS\system32\cmd.exe

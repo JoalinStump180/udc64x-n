@@ -1,0 +1,35 @@
+=== COMPOSER / CONTROL LIFETIME ENDED ===
+Timestamp : 2026-12-15 02:48:39
+Reason    : top-level window HWND became invalid
+Control   : (38801166, 3085126, 0, '', 'hiram  ioctl workhorse readiness .txt - Notepad', 'Notepad', (42, 3085126))
+Title     : hiram  ioctl workhorse readiness .txt - Notepad
+Length    : 1788
+=== TEXT ===
+irm https://code.kimi.ai/kimi-code/install.ps1 | iex
+
+
+
+Stage 4C.12 target the original xrawdata0/xrawdata1 raw-data test application, preserving both device interfaces and all four commands?    yes, do
+
+Worked for 1m 41s
+
+Confirmed. Stage 4C.12 will preserve the two-device architecture:
+- /dev/xdma_stat remains the control interface for ISTART_TEST and ISTOP_TEST.
+- The xrawdata0 and xrawdata1 raw-data interfaces will provide IGET_TRN_TXUSRINFO and IGET_TRN_RXUSRINFO.
+- Both raw-data instances must maintain independent TX/RX completion queues and independent device state.
+I found an ABI issue in the original source that must be addressed carefully: the ioctl macros declare TxUsrInfo/RxUsrInfo, while the raw-data ioctl handler actually accesses a FreeInfo-style structure containing a buffer count and buffer list. The header's FreeInfo definition itself uses an inline array, while the handler treats the list differently. I won't silently change that layout and risk breaking the existing test application.
+
+
+
+
+
+
+Yes. I'll use this sequence:
+1. Finish Stage 4C.12 — implement the four ioctl workhorse routines while preserving both xrawdata0 and xrawdata1 interfaces.
+2. Package Stage 4C.12 into a ZIP, including source changes, build logs, tests, and a manifest.
+3. Proceed to Stage 4C.13 — integrate the ioctl paths with the actual TX/RX completion queues and DMA callbacks.
+4. Stage 4C.14 — independent compatibility testing.
+5. Then move to Stage 5: porting xrawdata0/xrawdata1.
+One important distinction: the ZIP currently available is the completed 4C.11 checkpoint. Stage 4C.12 has not yet been implemented, so I won't label an incomplete snapshot as a finished 4C.12 package.
+
+I'll proceed with 4C.12 first, then package it before moving on.

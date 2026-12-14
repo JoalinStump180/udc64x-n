@@ -1,4 +1,0 @@
-.value; name;class; id; text; #*testid*; 
-  ; aria-label; testid; type; closest("form"); closest("button"); isContentEditable
-
-.value; text; chain; somefunc1; aria-label; testid; type; closest("form"); closest("button"); isContentEditable

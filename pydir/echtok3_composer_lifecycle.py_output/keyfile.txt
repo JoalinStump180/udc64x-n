@@ -1,0 +1,50 @@
+[2026-12-15 02:47:45] [NEW CONTROL] (6689428, 0, 0, '', 'Composer Dumplogic Improvement ytc_none ---- 20261215 time02', 'Chrome_WidgetWin_1', (42, 33294912, 4, 323, 8, 8913))
+[2026-12-15 02:47:45] [BASELINE] (6689428, 0, 0, '', 'Composer Dumplogic Improvement ytc_none ---- 20261215 time02', 'Chrome_WidgetWin_1', (42, 33294912, 4, 323, 8, 8913)) len=1
+[2026-12-15 02:47:47] [REPLACE] pos=0  del='\n'  ins='ssfsdfsd'
+[2026-12-15 02:47:47] [INSERT] pos=8  text='fsd'
+[2026-12-15 02:47:57] [NEW CONTROL] (59835074, 0, 0, '', 'V:\\udc64x\\echtok3_composer_lifecycle.py_output', 'CabinetWClass', (6820, 1392047824, 0))
+[2026-12-15 02:47:57] [BASELINE] (59835074, 0, 0, '', 'V:\\udc64x\\echtok3_composer_lifecycle.py_output', 'CabinetWClass', (6820, 1392047824, 0)) len=11
+[2026-12-15 02:47:58] [NEW CONTROL] (59835074, 68028036, 0, '', 'V:\\udc64x\\echtok3_composer_lifecycle.py_output', 'CabinetWClass', (42, 68028036))
+[2026-12-15 02:47:58] [BASELINE] (59835074, 68028036, 0, '', 'V:\\udc64x\\echtok3_composer_lifecycle.py_output', 'CabinetWClass', (42, 68028036)) len=11
+[2026-12-15 02:47:59] [LIFECYCLE DUMP] reason=UIA element became unavailable (HRESULT=80040201) path=V:\udc64x\echtok3_composer_lifecycle.py_output\20261215_024759_011376.txt
+[2026-12-15 02:47:59] [REPLACE] pos=0  del='keyfile'  ins='20261215_024759_011376'
+[2026-12-15 02:48:16] [NEW CONTROL] (6689428, 0, 0, '', 'New tab and 2 more pages - Profile 1 - Microsoft\u200b Edge', 'Chrome_WidgetWin_1', (42, 6689428, 4, 0, 0, 327))
+[2026-12-15 02:48:17] [NEW CONTROL] (6689428, 0, 0, '', 'New tab and 2 more pages - Profile 1 - Microsoft\u200b Edge', 'Chrome_WidgetWin_1', (42, 5575408, 4, 761, 1, 7))
+[2026-12-15 02:48:17] [BASELINE] (6689428, 0, 0, '', 'New tab and 2 more pages - Profile 1 - Microsoft\u200b Edge', 'Chrome_WidgetWin_1', (42, 5575408, 4, 761, 1, 7)) len=7
+[2026-12-15 02:48:19] [LIFECYCLE DUMP] reason=UIA element became unavailable (HRESULT=80040201) path=V:\udc64x\echtok3_composer_lifecycle.py_output\20261215_024819_105739.txt
+[2026-12-15 02:48:37] [NEW CONTROL] (38801166, 3085126, 0, '', 'hiram  ioctl workhorse readiness .txt - Notepad', 'Notepad', (42, 3085126))
+[2026-12-15 02:48:37] [BASELINE] (38801166, 3085126, 0, '', 'hiram  ioctl workhorse readiness .txt - Notepad', 'Notepad', (42, 3085126)) len=1788
+[2026-12-15 02:48:39] [LIFECYCLE DUMP] reason=top-level window HWND became invalid path=V:\udc64x\echtok3_composer_lifecycle.py_output\20261215_024839_735271.txt
+[2026-12-15 02:48:44] [NEW CONTROL] (59835074, 0, 0, '', 'V:\\udc64x\\echtok3_composer_lifecycle.py_output', 'CabinetWClass', (6820, 1608276624, 0))
+[2026-12-15 02:48:44] [BASELINE] (59835074, 0, 0, '', 'V:\\udc64x\\echtok3_composer_lifecycle.py_output', 'CabinetWClass', (6820, 1608276624, 0)) len=26
+[2026-12-15 02:48:49] [NEW CONTROL] (6689428, 0, 0, '', 'hol - ---- Google and 2 more pages - Profile 1 - Microsoft\u200b ', 'Chrome_WidgetWin_1', (42, 6951490, 4, 757, 8, 22))
+[2026-12-15 02:48:51] [BASELINE] (6689428, 0, 0, '', 'hol - ---- Google and 2 more pages - Profile 1 - Microsoft\u200b ', 'Chrome_WidgetWin_1', (42, 6951490, 4, 757, 8, 22)) len=2
+[2026-12-15 02:48:51] [INSERT] pos=2  text='hk'
+[2026-12-15 02:48:51] [DELETE] pos=3  len=1  text='k'
+[2026-12-15 02:48:52] [DELETE] pos=1  len=2  text='ih'
+[2026-12-15 02:48:52] [DELETE] pos=0  len=1  text='n'
+[2026-12-15 02:48:53] [BASELINE] (6689428, 0, 0, '', 'hol - ---- Google and 2 more pages - Profile 1 - Microsoft\u200b ', 'Chrome_WidgetWin_1', (42, 6951490, 4, 757, 8, 22)) len=2
+[2026-12-15 02:48:53] [INSERT] pos=2  text='    '
+[2026-12-15 02:48:54] [DELETE] pos=5  len=1  text=' '
+[2026-12-15 02:48:55] [INSERT] pos=5  text=' '
+[2026-12-15 02:48:56] [INSERT] pos=6  text='句子'
+[2026-12-15 02:48:57] [DELETE] pos=7  len=1  text='子'
+[2026-12-15 02:48:57] [DELETE] pos=6  len=1  text='句'
+[2026-12-15 02:48:58] [INSERT] pos=6  text='橘子'
+[2026-12-15 02:48:59] [INSERT] pos=8  text=' '
+[2026-12-15 02:48:59] [INSERT] pos=9  text='  '
+[2026-12-15 02:49:00] [INSERT] pos=11  text='狐狸  '
+[2026-12-15 02:49:01] [INSERT] pos=15  text='兔子'
+[2026-12-15 02:49:02] [INSERT] pos=17  text=' , '
+[2026-12-15 02:49:08] [NEW CONTROL] (6689428, 0, 0, '', 'hol - ---- Google and 2 more pages - Profile 1 - Microsoft\u200b ', 'Chrome_WidgetWin_1', (42, 6951490, 4, 757, 8, 8))
+[2026-12-15 02:49:08] [BASELINE] (6689428, 0, 0, '', 'hol - ---- Google and 2 more pages - Profile 1 - Microsoft\u200b ', 'Chrome_WidgetWin_1', (42, 6951490, 4, 757, 8, 8)) len=434
+[2026-12-15 02:49:11] [LIFECYCLE DUMP] reason=UIA element became unavailable (HRESULT=80040201) path=V:\udc64x\echtok3_composer_lifecycle.py_output\20261215_024911_428977.txt
+[2026-12-15 02:49:11] [LIFECYCLE DUMP] reason=UIA element became unavailable (HRESULT=80040201) path=V:\udc64x\echtok3_composer_lifecycle.py_output\20261215_024911_484972.txt
+[2026-12-15 02:49:16] [NEW CONTROL] (59835074, 0, 0, '', 'V:\\udc64x\\echtok3_composer_lifecycle.py_output', 'CabinetWClass', (6820, 1608278256, 0))
+[2026-12-15 02:49:16] [BASELINE] (59835074, 0, 0, '', 'V:\\udc64x\\echtok3_composer_lifecycle.py_output', 'CabinetWClass', (6820, 1608278256, 0)) len=26
+[2026-12-15 02:49:19] [NEW CONTROL] (59835074, 0, 0, '', 'V:\\udc64x\\echtok3_composer_lifecycle.py_output', 'CabinetWClass', (6820, 1715683392, 0))
+[2026-12-15 02:49:19] [BASELINE] (59835074, 0, 0, '', 'V:\\udc64x\\echtok3_composer_lifecycle.py_output', 'CabinetWClass', (6820, 1715683392, 0)) len=26
+[2026-12-15 02:49:30] [LIFECYCLE DUMP] reason=UIA element became unavailable (HRESULT=80040201) path=V:\udc64x\echtok3_composer_lifecycle.py_output\20261215_024930_589131.txt
+[2026-12-15 02:49:30] [LIFECYCLE DUMP] reason=UIA element became unavailable (HRESULT=80040201) path=V:\udc64x\echtok3_composer_lifecycle.py_output\20261215_024930_757133.txt
+[2026-12-15 02:49:30] [LIFECYCLE DUMP] reason=UIA element became unavailable (HRESULT=80040201) path=V:\udc64x\echtok3_composer_lifecycle.py_output\20261215_024930_798133.txt
+[2026-12-15 02:49:30] [LIFECYCLE DUMP] reason=top-level window HWND became invalid path=V:\udc64x\echtok3_composer_lifecycle.py_output\20261215_024930_928904.txt

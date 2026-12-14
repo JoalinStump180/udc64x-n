@@ -1,0 +1,56 @@
+=== COMPOSER / CONTROL LIFETIME ENDED ===
+Timestamp : 2026-12-15 02:49:11
+Reason    : UIA element became unavailable (HRESULT=80040201)
+Control   : (6689428, 0, 0, '', 'hol - ---- Google and 2 more pages - Profile 1 - Microsoft\u200b ', 'Chrome_WidgetWin_1', (42, 6951490, 4, 757, 8, 8))
+Title     : hol - ---- Google and 2 more pages - Profile 1 - Microsoft​ 
+Length    : 434
+=== TEXT ===
+￼
+￼
+GmailImages
+Google apps
+Google Account: Nile Farcell (holptbjdd128287@gmail.com)
+Go to Google Home
+￼
+New thread
+Settings
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+你好    橘子   狐狸  兔子 , 
+AI Mode
+￼
+￼
+￼
+￼
+￼
+￼
+Create images
+Ask about files
+Brainstorm
+I'm Feeling Lucky
+￼
+￼
+￼
+￼
+Google offered in: 日本語
+Japan
+About
+Advertising
+Business
+How Search works
+Privacy
+Terms
+￼
+￼
+￼
+￼
+￼
+Held Ask TS (0) [drag]
+Waiting for first visible bubble...
+pointer watch [pause: (none)]
++
