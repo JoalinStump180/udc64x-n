@@ -1,0 +1,625 @@
+Tab Index: 2
+HWND: 0x2751172
+Title: martin - ---- 分析百度网盘文本提取 https://chatgpt.com/c/6b21b7dc-6f24-83ee-b16b-98a69126717f and 1 more page - Profile 1 - Microsoft​ Edge
+Nodes visited: 808
+Truncated: False
+Elapsed: 2.22s
+
+[PaneControl] martin - ---- 分析百度网盘文本提取 https://chatgpt.com/c/6b21b7dc-6f24-83ee-b16b-98a69126717f - Pinned - Microsoft Edge - Profile 1
+[TextControl] Untitled - Profile 1 - Microsoft​ Edge
+Untitled - Profile 1 - Microsoft​ Edge
+[ButtonControl] Minimize
+[ButtonControl] Maximize
+[ButtonControl] Restore
+[ButtonControl] Close
+[ButtonControl] Workspaces
+[TabControl] Tab bar
+[ButtonControl] Tab actions menu
+[TabItemControl] martin - ---- 分析百度网盘文本提取 https://chatgpt.com/c/6b21b7dc-6f24-83ee-b16b-98a69126717f - Pinned
+[ButtonControl] Mute tab
+[ButtonControl] Collaborator profile photo
+[ButtonControl] Close tab
+[TabItemControl] hol - ---- Baidu Netdisk Clipboard Issues - Google Gemini https://gemini.google.com/app/e54c9f928e84c627?todaydate=20260625$$&3rdsite=1 - Pinned
+[ButtonControl] New Tab
+[ButtonControl] Group related tabs
+[TextControl] Organize tabs?
+Organize tabs?
+[ButtonControl] Dismiss suggestion
+[ButtonControl] Search tabs
+[ToolBarControl] App bar
+[ButtonControl] Back
+[ButtonControl] Forward
+[ButtonControl] Refresh
+[ButtonControl] Home
+[ButtonControl] View site information
+[EditControl] https://chatgpt.com/c/6b21b7dc-6f24-83ee-b16b-98a69126717f
+https://chatgpt.com/c/6b21b7dc-6f24-83ee-b16b-98a69126717f
+Address and search bar
+[ButtonControl] Open left links to the right
+[ImageControl] Search icon
+[ButtonControl] Summarize
+[ButtonControl] Discount found
+[ButtonControl] Save address?
+[ButtonControl] Manage your passwords
+[ButtonControl] Open in app
+[ButtonControl] App available. Install
+[TextControl] Install Kimi app
+[ButtonControl] Find
+[ButtonControl] Show translate options
+[ButtonControl] Zoom: 90%
+[ButtonControl] This page is allowed to view files
+[ButtonControl] Offer available
+[ButtonControl] Save card
+[ButtonControl] View your virtual card number
+[ButtonControl] Add virtual card
+[ButtonControl] Enable mandatory re-authentication
+[ButtonControl] Shopping in Microsoft Edge
+[ButtonControl] Learn more about Microsoft Edge
+[ButtonControl] Read aloud this page (Ctrl+Shift+U)
+[ButtonControl] Enhance video
+[ButtonControl] Enter Immersive Reader (F9)
+[ButtonControl] Update automatic profile switching preferences for this site
+[ButtonControl] Split screen
+[ButtonControl] Compose inline
+[ButtonControl] Buy now pay later
+[ButtonControl] More actions
+[ButtonControl] Add this page to favorites (Ctrl+D)
+[ButtonControl] Clear input
+[ButtonControl] Event Explorer Settings
+Has access to this site
+Contains a sidebar experience
+[ButtonControl] AI Chat Ask Logger
+Has access to this site
+[ButtonControl] Open Math Note
+[ButtonControl] Visit URL Logger
+Has access to this site
+[ButtonControl] Some URLs are restricted by your browser or a setting!, 15
+Has access to this site
+[ButtonControl] uBlock Origin (279), 279
+Has access to this site
+[ButtonControl] Extensions
+[ButtonControl] Display on another screen
+[ButtonControl] Favorites
+[ButtonControl] Collections
+[ButtonControl] History
+[ButtonControl] Downloads
+[ButtonControl] Browser essentials
+[ButtonControl] Drop
+[ButtonControl] Apps
+[ButtonControl] Reload tab in Internet Explorer mode
+[ButtonControl] Screenshot
+[GroupControl] Workspace collaborators
+[ButtonControl] Send feedback
+[ButtonControl] Profile 1 Profile, Please sign in
+[ButtonControl] Settings and more (Alt+F). An update is available.
+[ButtonControl] Copilot (Ctrl+Shift+.)
+[ToolBarControl] Favorites bar
+[ButtonControl] Unnamed folder
+[SeparatorControl] Separator
+[ButtonControl] Managed favoritesManaged by your organization
+[ToolBarControl] Saved Tab Groups
+[ButtonControl] Tab groups
+[ButtonControl] Import favorites
+[ButtonControl] myaccount - ---- cocotb-1 - Gemini Notebook
+[ButtonControl] hol - qdma xdma Intel PCIe GbE Controllers Developer Manual - Gemini Notebook
+[ButtonControl] gmail0
+[ButtonControl] Grok
+[ButtonControl] Gemini
+[ButtonControl] Google
+[ButtonControl] the KJV
+[ButtonControl] lp
+[ButtonControl] simdrop
+[ButtonControl] lfe
+[ButtonControl] Chat.openai.com
+[ButtonControl] com
+[ButtonControl] chat3
+[ButtonControl] ee
+[ButtonControl] YouTube
+[ButtonControl] achat-2
+[ButtonControl] Menu containing hidden favorites
+[ButtonControl] Other favorites
+[TextControl] For quick access, place your favorites here on the favorites bar. Looking for your favorites?
+For quick access, place your favorites here on the favorites bar. Looking for your favorites?
+[HyperlinkControl] Check your profiles
+[GroupControl] Infobar Container
+[PaneControl] Chrome Legacy Window
+[DocumentControl] Skip to content
+￼
+ChatGPT
+Search
+Hide sidebar
+New chat
+Images
+Library
+Plugins
+More
+Pinned
+Pinned chat
+extension 's isolated env , or in the target webpage 's env ? SyncCache counterpart inquiry
+Unpin chat
+￼
+Pinned chat
+have i ask this question 1
+Unpin chat
+￼
+Projects
+Project sidebar options
+￼
+hi
+Project actions for hi
+￼
+RAGTEST-chatgpt-1
+Project actions for RAGTEST-chatgpt-1
+￼
+Recents
+Chat sidebar options
+New chat outside a project
+分析百度网盘文本提取
+Pin chat
+￼
+Fetch WinRAR File List
+Pin chat
+￼
+Scintilla Target Discovery
+Pin chat
+￼
+Fetching Editor Text
+Pin chat
+￼
+ZJ-1706 Start Year Research
+Pin chat
+￼
+Debug Word fetching failure
+Pin chat
+￼
+Diagnose Word 2007 Capture
+Pin chat
+￼
+Word 2003 Text Retrieval
+Pin chat
+￼
+echtok3 composer Office 2007 Text Retrieval
+Pin chat
+￼
+yt-cue 5.0.js Commenting Out Rules
+Pin chat
+￼
+Check Greasy Fork Listing for wanda1416 's ai-chat-exporter
+Pin chat
+￼
+Enable Gmail Notifications
+Pin chat
+￼
+msedge/chrome Official Extension Sites merit system
+Pin chat
+￼
+LaTeX Plotting Tools
+Pin chat
+￼
+echtok3.py Composer Dumplogic Improvement
+Pin chat
+￼
+￼
+￼
+Open profile menu
+Upgrade
+￼
+￼
+分析百度网盘文本提取
+Share
+￼
+￼
+￼
+You said:
+do
+Copy message
+Share prompt
+Edit message
+Worked for 5s
+￼
+ChatGPT said:
+It seems like I can’t do more advanced data analysis right now. Please try again later.
+I did create the updated script and ZIP, and the initial syntax check passed. However, while checking one small clipboard-decoding detail, the file-generation tool became unavailable. I don't want to give you a download link to a potentially faulty build.
+The intended update adds:
+• Clipboard format enumeration after Ctrl+A / Ctrl+C.
+• CF_HDROP extraction, so copied file paths can be retrieved even when Notepad cannot paste them.
+• Detection of CF_UNICODETEXT, CF_TEXT, CF_OEMTEXT, and registered clipboard formats.
+• Diagnostic output showing format IDs and names.
+• No destructive attempt to restore the old clipboard, which could erase non-text file formats.
+I can't provide a verified final download in this turn.
+View analysis
+￼
+Feedback
+Read aloud
+Share
+More actions
+You said:
+hi wincmp3 is using what control  ?  why cannot fetch it  ?
+Copy message
+Share prompt
+Edit message
+ChatGPT said:
+Ah, WinCmp3 is Compare It! by Grig Software (wincmp3.exe), the side-by-side file comparison and merge editor. 
+￼
+wa2l-wintools.sourceforge.netwa2l-wintool…
++1
+My suspicion is that its comparison panes use a proprietary/custom editor control, rather than Scintilla or an ordinary Windows Edit control.
+1. What control does it use?
+Here's what we can establish:
+• Compare It! has its own built-in editor, including syntax highlighting, line numbers, word wrapping, virtual spaces, selection margins and inline difference highlighting. 
+￼
+compare-it.apponic.comcompare-it.a…
++1
+• Version 4 introduced a redesigned editing engine. 
+￼
+compare-it.apponic.comcompare-it.a…
++1
+• I haven't found reliable documentation identifying the actual Win32 window class of its editor panes.
+So I would not yet claim that it uses RichEdit, Scintilla, or any particular third-party editor.
+2. Why might our fetcher fail?
+Consider the differences:
+Retrieval method
+Why it might fail
+WM_GETTEXT
+May return only the window caption, not the editor buffer.
+EM_GETLINE
+Only works with compatible Edit/RichEdit controls.
+Scintilla messages
+Not applicable unless it actually embeds Scintilla.
+UI Automation
+Custom-drawn editor may expose little accessibility information.
+MSAA
+Same problem if the editor doesn't expose an accessible document tree.
+Clipboard
+Potentially the best route, because the application supports clipboard operations.
+The interesting part is that Compare It! explicitly documents clipboard support in its editing engine. 
+￼
+compare-it.apponic.comcompare-it.a…
++1
+That makes me think we should investigate the clipboard route before assuming the text is inaccessible.
+3. How I would investigate it
+I would use a small diagnostic script to enumerate every HWND belonging to wincmp3.exe and report:
+• Window class name.
+• HWND and parent HWND.
+• Window rectangle.
+• Control ID.
+• Child-window hierarchy.
+• Whether the pane responds to standard Edit/RichEdit messages.
+• UIA and MSAA availability.
+Then test the left and right comparison panes separately.
+The crucial distinction is whether the editor is:
+1. A real child HWND with a custom class.
+2. A single large parent HWND drawing both editor panes itself.
+3. A custom editor window containing an internal text buffer but exposing no standard Windows text interface.
+My recommendation
+Don't add another hardcoded control-class handler yet. First identify the actual HWND architecture. If it is a custom editor, we can then investigate its own message interface or use its supported clipboard mechanism.
+One useful detail: are you testing WinCmp3 version 3.x or 4.x? The editor engine changed in version 4, so that distinction matters.
+￼
+Feedback
+Read aloud
+Share
+More actions
+You said:
+try do   ?
+Copy message
+Share prompt
+Edit message
+Worked for 0s
+￼
+ChatGPT said:
+It seems like I can’t do more advanced data analysis right now. Please try again later.
+I attempted to create a WinCmp3 diagnostic script, but the file-generation tool is currently unavailable. I therefore can't provide you with a verified downloadable script in this turn.
+View analysis
+￼
+Feedback
+Read aloud
+Share
+More actions
+￼
+ChatGPT can make mistakes. Check important info.
+Scroll to bottom
+Latest response
+Context window full
+Start a new chat with an automatic summary of this conversation, or upgrade to continue here with more context available in every chat.
+New chat
+Upgrade to Plus
+￼
+Add files and more
+￼
+Think
+Dictate
+Start Voice
+￼
+￼
+￼
+Export all chats
+Visible Ask TS (1) [drag]
+[1] 2026-12-16 06:20:33  try do ?
+Notifications alt+T
+￼
+￼
+￼
+￼
+Generating a response 
+￼
+￼
+￼
+￼
+￼
+Ask ChatGPT
+pointer watch [pause: (none)]
++
+https://chatgpt.com/c/6b21b7dc-6f24-83ee-b16b-98a69126717f
+martin - ---- 分析百度网盘文本提取 https://chatgpt.com/c/6b21b7dc-6f24-83ee-b16b-98a69126717f
+[HyperlinkControl] https://chatgpt.com/#_r_3i6_
+Skip to content
+[TextControl] Skip to content
+Skip to content
+[TextControl] ChatGPT
+ChatGPT
+[ButtonControl] Search
+[ButtonControl] Hide sidebar
+[GroupControl] Chat history
+[ButtonControl] New chat
+[HyperlinkControl] https://chatgpt.com/images
+Images
+[TextControl] Images
+Images
+[ButtonControl] Library
+[HyperlinkControl] https://chatgpt.com/plugins
+Plugins
+[TextControl] Plugins
+Plugins
+[ButtonControl] More
+[TextControl] Pinned
+[ListItemControl] Pinned chatextension 's isolated env , or in the target webpage 's env ? SyncCache counterpart inquiry
+[GroupControl] extension 's isolated env , or in the target webpage 's env ? SyncCache counterpart inquiry
+[TextControl] Pinned chat
+Pinned chat
+[HyperlinkControl] https://chatgpt.com/c/6ad3c433-c1fc-83ec-9c22-e8e76063fd36
+extension 's isolated env , or in the target webpage 's env ? SyncCache counterpart inquiry
+[TextControl] extension 's isolated env , or in the target webpage 's env ? SyncCache counterpart inquiry
+extension 's isolated env , or in the target webpage 's env ? SyncCache counterpart inquiry
+[ButtonControl] Unpin chat
+[ButtonControl] Chat actions
+[ListItemControl] Pinned chathave i ask this question 1
+[GroupControl] have i ask this question 1
+[HyperlinkControl] https://chatgpt.com/c/6ad3b8b5-32e4-83ec-8d03-93639b822f21
+have i ask this question 1
+[TextControl] have i ask this question 1
+have i ask this question 1
+[TextControl] Projects
+[ButtonControl] Project sidebar options
+[ButtonControl] Add new project
+[ListItemControl] hi
+[ButtonControl] Project actions for hi
+[ButtonControl] New chat in hi
+[ListItemControl] RAGTEST-chatgpt-1
+[ButtonControl] Project actions for RAGTEST-chatgpt-1
+[ButtonControl] New chat in RAGTEST-chatgpt-1
+[TextControl] Recents
+[ButtonControl] Chat sidebar options
+[ButtonControl] New chat outside a project
+[ListItemControl] 分析百度网盘文本提取
+[HyperlinkControl] https://chatgpt.com/c/6b21b7dc-6f24-83ee-b16b-98a69126717f
+分析百度网盘文本提取
+[TextControl] 分析百度网盘文本提取
+分析百度网盘文本提取
+[ButtonControl] Pin chat
+[ListItemControl] Fetch WinRAR File List
+[HyperlinkControl] https://chatgpt.com/c/6b21b2c8-01d0-83e8-b24d-44f64322bffc
+Fetch WinRAR File List
+[TextControl] Fetch WinRAR File List
+Fetch WinRAR File List
+[ListItemControl] Scintilla Target Discovery
+[HyperlinkControl] https://chatgpt.com/c/6b21ad31-00c4-83e8-bf1f-dd5f486cb59c
+Scintilla Target Discovery
+[TextControl] Scintilla Target Discovery
+Scintilla Target Discovery
+[ListItemControl] Fetching Editor Text
+[HyperlinkControl] https://chatgpt.com/c/6b21aa72-9ba4-83ee-a787-eb1040a513d9
+Fetching Editor Text
+[TextControl] Fetching Editor Text
+Fetching Editor Text
+[ListItemControl] ZJ-1706 Start Year Research
+[HyperlinkControl] https://chatgpt.com/c/6b219bb7-2790-83ee-af53-a68e1dbc6d87
+ZJ-1706 Start Year Research
+[TextControl] ZJ-1706 Start Year Research
+ZJ-1706 Start Year Research
+[ListItemControl] Debug Word fetching failure
+[HyperlinkControl] https://chatgpt.com/c/6b2193e0-ecf4-83e8-bbde-bedb8e58ce9f
+Debug Word fetching failure
+[TextControl] Debug Word fetching failure
+Debug Word fetching failure
+[ListItemControl] Diagnose Word 2007 Capture
+[HyperlinkControl] https://chatgpt.com/c/6b215d7e-6c1c-83ee-84ff-bf3f48602c01
+Diagnose Word 2007 Capture
+[TextControl] Diagnose Word 2007 Capture
+Diagnose Word 2007 Capture
+[ListItemControl] Word 2003 Text Retrieval
+[HyperlinkControl] https://chatgpt.com/c/6b2182cc-547c-83ec-ad63-d6ca1d785c14
+Word 2003 Text Retrieval
+[TextControl] Word 2003 Text Retrieval
+Word 2003 Text Retrieval
+[ListItemControl] echtok3 composer Office 2007 Text Retrieval
+[HyperlinkControl] https://chatgpt.com/c/6b2157d9-b9e0-83ec-8cf4-69a2928652b2
+echtok3 composer Office 2007 Text Retrieval
+[TextControl] echtok3 composer Office 2007 Text Retrieval
+echtok3 composer Office 2007 Text Retrieval
+[ListItemControl] yt-cue 5.0.js Commenting Out Rules
+[HyperlinkControl] https://chatgpt.com/c/6b213626-bdac-83ec-9e4b-417434167741
+yt-cue 5.0.js Commenting Out Rules
+[TextControl] yt-cue 5.0.js Commenting Out Rules
+yt-cue 5.0.js Commenting Out Rules
+[ListItemControl] Check Greasy Fork Listing for wanda1416 's ai-chat-exporter
+[HyperlinkControl] https://chatgpt.com/c/6b207254-8ce0-83ee-be85-dd6beeba4e67
+Check Greasy Fork Listing for wanda1416 's ai-chat-exporter
+[TextControl] Check Greasy Fork Listing for wanda1416 's ai-chat-exporter
+Check Greasy Fork Listing for wanda1416 's ai-chat-exporter
+[ListItemControl] Enable Gmail Notifications
+[HyperlinkControl] https://chatgpt.com/c/6b20705c-d03c-83e8-b616-73e16f6e75e5
+Enable Gmail Notifications
+[TextControl] Enable Gmail Notifications
+Enable Gmail Notifications
+[ListItemControl] msedge/chrome Official Extension Sites merit system
+[HyperlinkControl] https://chatgpt.com/c/6b206689-f960-83e8-8f67-4d198658f7f6
+msedge/chrome Official Extension Sites merit system
+[TextControl] msedge/chrome Official Extension Sites merit system
+msedge/chrome Official Extension Sites merit system
+[ListItemControl] LaTeX Plotting Tools
+[HyperlinkControl] https://chatgpt.com/c/6b206ef5-73d0-83ee-9179-0af250d7c219
+LaTeX Plotting Tools
+[TextControl] LaTeX Plotting Tools
+LaTeX Plotting Tools
+[ListItemControl] echtok3.py Composer Dumplogic Improvement
+[HyperlinkControl] https://chatgpt.com/c/6b2036f9-cbe8-83ec-8a62-ea51721137ef
+echtok3.py Composer Dumplogic Improvement
+[TextControl] echtok3.py Composer Dumplogic Improvement
+echtok3.py Composer Dumplogic Improvement
+[ButtonControl] Open profile menu
+[ButtonControl] Upgrade
+[ButtonControl] Share
+[ButtonControl] Summary
+[GroupControl] Conversation
+[TextControl] You said:
+[TextControl] You said:
+You said:
+[TextControl] do
+do
+[ButtonControl] Copy message
+[ButtonControl] Share prompt
+[ButtonControl] Edit message
+[ButtonControl] Worked for 5s
+[TextControl] Worked for 5s
+Worked for 5s
+[TextControl] ChatGPT said:
+[TextControl] ChatGPT said:
+ChatGPT said:
+[TextControl] It seems like I can’t do more advanced data analysis right now. Please try again later.
+It seems like I can’t do more advanced data analysis right now. Please try again later.
+[TextControl] I did create the updated script and ZIP, and the initial syntax check passed. However, while checking one small clipboard-decoding detail, the file-generation tool became unavailable. 
+I did create the updated script and ZIP, and the initial syntax check passed. However, while checking one small clipboard-decoding detail, the file-generation tool became unavailable.
+[TextControl] I don't want to give you a download link to a potentially faulty build.
+I don't want to give you a download link to a potentially faulty build.
+[TextControl] The intended update adds:
+The intended update adds:
+[ListItemControl] Clipboard format enumeration after Ctrl+A / Ctrl+C.
+[TextControl] • 
+•
+[ListItemControl] CF_HDROP extraction, so copied file paths can be retrieved even when Notepad cannot paste them.
+[ListItemControl] Detection of CF_UNICODETEXT, CF_TEXT, CF_OEMTEXT, and registered clipboard formats.
+[ListItemControl] Diagnostic output showing format IDs and names.
+[ListItemControl] No destructive attempt to restore the old clipboard, which could erase non-text file formats.
+[TextControl] I can't provide a verified final download in this turn.
+I can't provide a verified final download in this turn.
+[ButtonControl] View analysis
+[ButtonControl] Copy
+[ButtonControl] Feedback
+[ButtonControl] Read aloud
+[TextControl] hi wincmp3 is using what control  ?  why cannot fetch it  ?
+hi wincmp3 is using what control  ?  why cannot fetch it  ?
+[TextControl] Ah, 
+Ah,
+[TextControl] WinCmp3 is Compare It! by Grig Software
+WinCmp3 is Compare It! by Grig Software
+[TextControl] (
+ (
+[TextControl] wincmp3.exe
+wincmp3.exe
+[TextControl] ), the side-by-side file comparison and merge editor. 
+), the side-by-side file comparison and merge editor.
+[ButtonControl] wa2l-wintools.sourceforge.net +1
+[TextControl] wa2l-wintools.sourceforge.net
+wa2l-wintools.sourceforge.net
+[TextControl] +1
++1
+[TextControl] My suspicion is that its comparison panes use a 
+My suspicion is that its comparison panes use a
+[TextControl] proprietary/custom editor control
+proprietary/custom editor control
+[TextControl] , rather than Scintilla or an ordinary Windows Edit control.
+, rather than Scintilla or an ordinary Windows Edit control.
+[TextControl] 1. What control does it use?
+[TextControl] 1. What control does it use?
+1. What control does it use?
+[TextControl] Here's what we can establish:
+Here's what we can establish:
+[ListItemControl] Compare It! has its own built-in editor, including syntax highlighting, line numbers, word wrapping, virtual spaces, selection margins and inline difference highlighting. compare-it.apponic.comcompare-it.a…+1
+[ListItemControl] Version 4 introduced a redesigned editing engine. compare-it.apponic.comcompare-it.a…+1
+[ListItemControl] I haven't found reliable documentation identifying the actual Win32 window class of its editor panes.
+[TextControl] So I would not yet claim that it uses RichEdit, Scintilla, or any particular third-party editor.
+So I would not yet claim that it uses RichEdit, Scintilla, or any particular third-party editor.
+[TextControl] 2. Why might our fetcher fail?
+[TextControl] 2. Why might our fetcher fail?
+2. Why might our fetcher fail?
+[TextControl] Consider the differences:
+Consider the differences:
+[TextControl] The interesting part is that Compare It! explicitly documents clipboard support in its editing engine. 
+The interesting part is that Compare It! explicitly documents clipboard support in its editing engine.
+[ButtonControl] compare-it.apponic.com +1
+[TextControl] compare-it.apponic.com
+compare-it.apponic.com
+[TextControl] That makes me think we should investigate the clipboard route before assuming the text is inaccessible.
+That makes me think we should investigate the clipboard route before assuming the text is inaccessible.
+[TextControl] 3. How I would investigate it
+[TextControl] 3. How I would investigate it
+3. How I would investigate it
+[TextControl] I would use a small diagnostic script to enumerate every HWND belonging to 
+I would use a small diagnostic script to enumerate every HWND belonging to
+[TextControl] and report:
+ and report:
+[ListItemControl] Window class name.
+[ListItemControl] HWND and parent HWND.
+[ListItemControl] Window rectangle.
+[ListItemControl] Control ID.
+[ListItemControl] Child-window hierarchy.
+[ListItemControl] Whether the pane responds to standard Edit/RichEdit messages.
+[ListItemControl] UIA and MSAA availability.
+[TextControl] Then test the left and right comparison panes separately.
+Then test the left and right comparison panes separately.
+[TextControl] The crucial distinction is whether the editor is:
+The crucial distinction is whether the editor is:
+[ListItemControl] A real child HWND with a custom class.
+[TextControl] 1. 
+1.
+[ListItemControl] A single large parent HWND drawing both editor panes itself.
+[TextControl] 2. 
+2.
+[ListItemControl] A custom editor window containing an internal text buffer but exposing no standard Windows text interface.
+[TextControl] 3. 
+3.
+[TextControl] My recommendation
+My recommendation
+[TextControl] Don't add another hardcoded control-class handler yet. First identify the actual HWND architecture. If it is a custom editor, we can then investigate its own message interface or use its supported clipboard mechanism.
+Don't add another hardcoded control-class handler yet. First identify the actual HWND architecture. If it is a custom editor, we can then investigate its own message interface or use its supported clipboard mechanism.
+[TextControl] One useful detail:
+One useful detail:
+[TextControl] are you testing WinCmp3 version 3.x or 4.x? The editor engine changed in version 4, so that distinction matters.
+ are you testing WinCmp3 version 3.x or 4.x? The editor engine changed in version 4, so that distinction matters.
+[TextControl] try do   ?
+try do   ?
+[ButtonControl] Worked for 0s
+[TextControl] Worked for 0s
+Worked for 0s
+[TextControl] I attempted to create a WinCmp3 diagnostic script, but the file-generation tool is currently unavailable. I therefore can't provide you with a verified downloadable script in this turn.
+I attempted to create a WinCmp3 diagnostic script, but the file-generation tool is currently unavailable. I therefore can't provide you with a verified downloadable script in this turn.
+[TextControl] ChatGPT can make mistakes. Check important info.
+ChatGPT can make mistakes. Check important info.
+[ButtonControl] Scroll to bottom
+[TextControl] Latest response
+[TextControl] Latest response
+Latest response
+[ButtonControl] Export all chats
+[TextControl] Held Ask TS (1) [drag]
+Held Ask TS (1) [drag]
+[TextControl] [1] 2026-12-16 06:20:33  try do ?
+[1] 2026-12-16 06:20:33  try do ?
+[GroupControl] Notifications alt+T
+[TextControl] Generating a response 
+Generating a response
+[ButtonControl] Ask ChatGPT
+[TextControl] pointer watch [pause: (none)]
+pointer watch [pause: (none)]
+[ButtonControl] +
+[PaneControl] Side pane
+[ButtonControl] Pin pane

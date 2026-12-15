@@ -1,0 +1,12 @@
+=== COMPOSER / CONTROL LIFETIME ENDED ===
+Timestamp : 2026-12-16 06:20:55
+Reason    : UIA element became unavailable (HRESULT=80040201)
+Control   : (99813618, 6296762, 0, '', '*Untitled - Notepad', 'Notepad', (42, 6296762))
+Title     : *Untitled - Notepad
+Length    : 7
+=== TEXT ===
+sdfsdfs
+
+=== SEGMENTS (list_A) ===
+pos=1  'dfs'
+pos=4  'dfs'

@@ -1,0 +1,279 @@
+[2026-12-15 23:27:01] [NEW CONTROL] (23138676, 5116436, 6820, 'explorer.exe', 'Run', '#32770', (42, 5116436))
+[2026-12-15 23:27:01] [BASELINE] (23138676, 5116436, 6820, 'explorer.exe', 'Run', '#32770', (42, 5116436)) len=4
+[2026-12-15 23:27:02] [INSERT] pos=4  text='pad'
+[2026-12-15 23:27:02] [LIFECYCLE DUMP] reason=top-level window HWND became invalid path=V:\udc64x\echtok3_composer_lifecycle-claude3.py_output\20261215_232702_365717.txt
+[2026-12-15 23:27:04] [NEW CONTROL] (49942436, 42404340, 21028, 'notepad.exe', 'Untitled - Notepad', 'Notepad', (42, 42404340))
+[2026-12-15 23:27:05] [NEW CONTROL] (49942436, 42404340, 21028, 'notepad.exe', 'hiram  ioctl workhorse readiness .txt - Notepad', 'Notepad', (42, 42404340))
+[2026-12-15 23:27:05] [BASELINE] (49942436, 42404340, 21028, 'notepad.exe', 'hiram  ioctl workhorse readiness .txt - Notepad', 'Notepad', (42, 42404340)) len=1790
+[2026-12-15 23:27:07] [LIFECYCLE DUMP] reason=top-level window HWND became invalid path=V:\udc64x\echtok3_composer_lifecycle-claude3.py_output\20261215_232707_438788.txt
+[2026-12-15 23:27:19] [NEW CONTROL] (21760602, 0, 6820, 'explorer.exe', 'V:\\udc64x\\echtok3_composer_lifecycle-claude3.py_output', 'CabinetWClass', (6820, -2110011856, 0))
+[2026-12-15 23:27:19] [BASELINE] (21760602, 0, 6820, 'explorer.exe', 'V:\\udc64x\\echtok3_composer_lifecycle-claude3.py_output', 'CabinetWClass', (6820, -2110011856, 0)) len=26
+[2026-12-15 23:27:20] [NEW CONTROL] (21760602, 0, 6820, 'explorer.exe', 'V:\\udc64x\\echtok3_composer_lifecycle-claude3.py_output', 'CabinetWClass', (6820, -2110012672, 0))
+[2026-12-15 23:27:20] [BASELINE] (21760602, 0, 6820, 'explorer.exe', 'V:\\udc64x\\echtok3_composer_lifecycle-claude3.py_output', 'CabinetWClass', (6820, -2110012672, 0)) len=26
+[2026-12-15 23:27:49] [NEW CONTROL] (67767656, 114033660, 6820, 'explorer.exe', 'Run', '#32770', (42, 114033660))
+[2026-12-15 23:27:49] [BASELINE] (67767656, 114033660, 6820, 'explorer.exe', 'Run', '#32770', (42, 114033660)) len=4
+[2026-12-15 23:27:49] [LIFECYCLE DUMP] reason=top-level window HWND became invalid path=V:\udc64x\echtok3_composer_lifecycle-claude3.py_output\20261215_232734_937041.txt
+[2026-12-15 23:27:49] [INSERT] pos=4  text='pad'
+[2026-12-15 23:27:49] [LIFECYCLE DUMP] reason=UIA element became unavailable (HRESULT=80040201) path=V:\udc64x\echtok3_composer_lifecycle-claude3.py_output\20261215_232749_442640.txt
+[2026-12-15 23:27:49] [NEW CONTROL] (21893552, 33295362, 26364, 'notepad.exe', 'ai-chat-ask-log20261123-0000----20261214-0858.json - Notepad', 'Notepad', (42, 33295362))
+[2026-12-15 23:27:49] [BASELINE] (21893552, 33295362, 26364, 'notepad.exe', 'ai-chat-ask-log20261123-0000----20261214-0858.json - Notepad', 'Notepad', (42, 33295362)) len=3483076
+[2026-12-15 23:27:49] [NEW CONTROL] (21893552, 33295362, 26364, 'notepad.exe', '*ai-chat-ask-log20261123-0000----20261214-0858.json - Notepa', 'Notepad', (42, 33295362))
+[2026-12-15 23:27:49] [BASELINE] (21893552, 33295362, 26364, 'notepad.exe', '*ai-chat-ask-log20261123-0000----20261214-0858.json - Notepa', 'Notepad', (42, 33295362)) len=3483078
+[2026-12-15 23:27:49] [LIFECYCLE DUMP] reason=top-level window HWND became invalid path=V:\udc64x\echtok3_composer_lifecycle-claude3.py_output\20261215_232749_988035.txt
+[2026-12-15 23:27:54] [LIFECYCLE DUMP] reason=top-level window HWND became invalid path=V:\udc64x\echtok3_composer_lifecycle-claude3.py_output\20261215_232749_996233.txt
+[2026-12-15 23:28:03] [NEW CONTROL] (29692062, 66388972, 6820, 'explorer.exe', 'Run', '#32770', (42, 66388972))
+[2026-12-15 23:28:03] [BASELINE] (29692062, 66388972, 6820, 'explorer.exe', 'Run', '#32770', (42, 66388972)) len=1
+[2026-12-15 23:28:03] [INSERT] pos=1  text='ote'
+[2026-12-15 23:28:04] [INSERT] pos=4  text='pad'
+[2026-12-15 23:28:04] [LIFECYCLE DUMP] reason=top-level window HWND became invalid path=V:\udc64x\echtok3_composer_lifecycle-claude3.py_output\20261215_232804_945520.txt
+[2026-12-15 23:28:06] [NEW CONTROL] (45158208, 95555420, 20612, 'notepad.exe', 'hiram  ioctl workhorse readiness .txt - Notepad', 'Notepad', (42, 95555420))
+[2026-12-15 23:28:06] [BASELINE] (45158208, 95555420, 20612, 'notepad.exe', 'hiram  ioctl workhorse readiness .txt - Notepad', 'Notepad', (42, 95555420)) len=1790
+[2026-12-15 23:28:07] [LIFECYCLE DUMP] reason=top-level window HWND became invalid path=V:\udc64x\echtok3_composer_lifecycle-claude3.py_output\20261215_232807_479063.txt
+[2026-12-15 23:30:09] [NEW CONTROL] (3609576, 0, 6820, 'explorer.exe', 'V:\\udc64x\\echtok3_composer_lifecycle-claude3.py_output', 'CabinetWClass', (6820, -2109884016, 0))
+[2026-12-15 23:30:09] [BASELINE] (3609576, 0, 6820, 'explorer.exe', 'V:\\udc64x\\echtok3_composer_lifecycle-claude3.py_output', 'CabinetWClass', (6820, -2109884016, 0)) len=26
+[2026-12-15 23:30:10] [NEW CONTROL] (3609576, 0, 6820, 'explorer.exe', 'V:\\udc64x\\echtok3_composer_lifecycle-claude3.py_output', 'CabinetWClass', (6820, -2110000704, 0))
+[2026-12-15 23:30:10] [BASELINE] (3609576, 0, 6820, 'explorer.exe', 'V:\\udc64x\\echtok3_composer_lifecycle-claude3.py_output', 'CabinetWClass', (6820, -2110000704, 0)) len=26
+[2026-12-15 23:30:53] [NEW CONTROL] (3609576, 0, 6820, 'explorer.exe', 'V:\\udc64x\\echtok3_composer_lifecycle-claude3.py_output', 'CabinetWClass', (6820, -2110001792, 0))
+[2026-12-15 23:30:53] [BASELINE] (3609576, 0, 6820, 'explorer.exe', 'V:\\udc64x\\echtok3_composer_lifecycle-claude3.py_output', 'CabinetWClass', (6820, -2110001792, 0)) len=26
+[2026-12-15 23:30:53] [NEW CONTROL] (3609576, 0, 6820, 'explorer.exe', 'V:\\udc64x\\echtok3_composer_lifecycle-claude3.py_output', 'CabinetWClass', (6820, 1867426512, 0))
+[2026-12-15 23:30:53] [BASELINE] (3609576, 0, 6820, 'explorer.exe', 'V:\\udc64x\\echtok3_composer_lifecycle-claude3.py_output', 'CabinetWClass', (6820, 1867426512, 0)) len=11
+[2026-12-15 23:30:53] [NEW CONTROL] (6689428, 0, 18508, 'msedge.exe', 'echtok3 composer Office 2007 Text Retrieval ytc_none ---- 20', 'Chrome_WidgetWin_1', (42, 35064546, 4, 1220, 8, 32761))
+[2026-12-15 23:30:53] [NEW CONTROL] (6689428, 0, 18508, 'msedge.exe', 'echtok3 composer Office 2007 Text Retrieval ytc_none ---- 20', 'Chrome_WidgetWin_1', (42, 35064546, 4, 1220, 8, 34044))
+[2026-12-15 23:30:53] [BASELINE] (6689428, 0, 18508, 'msedge.exe', 'echtok3 composer Office 2007 Text Retrieval ytc_none ---- 20', 'Chrome_WidgetWin_1', (42, 35064546, 4, 1220, 8, 34044)) len=1
+[2026-12-15 23:30:53] [LIFECYCLE DUMP] reason=UIA element became unavailable (HRESULT=80040201) path=V:\udc64x\echtok3_composer_lifecycle-claude3.py_output\20261215_233053_587033.txt
+[2026-12-15 23:30:53] [LIFECYCLE DUMP] reason=UIA element became unavailable (HRESULT=80040201) path=V:\udc64x\echtok3_composer_lifecycle-claude3.py_output\20261215_233053_602432.txt
+[2026-12-15 23:30:53] [LIFECYCLE DUMP] reason=UIA element became unavailable (HRESULT=80040201) path=V:\udc64x\echtok3_composer_lifecycle-claude3.py_output\20261215_233053_609435.txt
+[2026-12-15 23:30:53] [LIFECYCLE DUMP] reason=UIA element became unavailable (HRESULT=80040201) path=V:\udc64x\echtok3_composer_lifecycle-claude3.py_output\20261215_233053_975870.txt
+[2026-12-15 23:30:58] [INSERT] pos=0  text="[LIFECYCLE] UIA element invalidation triggers a full-text dump\n[LIFECYCLE] Focus loss / tab switching alone does NOT trigger a dump\n[TRACKING] Different apps / input controls are tracked separately\n[TRACKING] cmd.exe / bash.exe / consoles are completely ignored\n[TRACKING] Keyboard and mouse activity refresh text snapshots\n[MANUAL] Ctrl+Enter → dump current control's change segments\n[WORD-DBG] focused cls='_wwg' top_cls='opusapp' proc='winword.exe' uia_source=Name uia_len=23\n[WORD-DBG] COM FAILED: com_error com_error(-2147352567, 'Exception occurred.', (0, 'Microsoft Word', 'Could not open macro storage.', None, 0, -2146822307), None)\n[NEW CONTROL] pid=6820 proc=explorer.exe runtime_id=(6820, -2109884016, 0)\n[BASELINE] 6820 len=26 source=ValuePattern\n[NEW CONTROL] pid=6820 proc=explorer.exe runtime_id=(6820, -2110000704, 0)\n[BASELINE] 6820 len=26 source=ValuePattern\n"
+[2026-12-15 23:31:01] [INSERT] pos=877  text='  '
+[2026-12-15 23:31:02] [INSERT] pos=879  text='  '
+[2026-12-15 23:31:02] [INSERT] pos=881  text='--'
+[2026-12-15 23:31:02] [INSERT] pos=883  text='i'
+[2026-12-15 23:31:03] [INSERT] pos=884  text=' am'
+[2026-12-15 23:31:03] [INSERT] pos=887  text=' '
+[2026-12-15 23:31:03] [INSERT] pos=888  text='us'
+[2026-12-15 23:31:04] [INSERT] pos=890  text='ing t'
+[2026-12-15 23:31:04] [INSERT] pos=895  text='his '
+[2026-12-15 23:31:05] [INSERT] pos=899  text='to f'
+[2026-12-15 23:31:05] [INSERT] pos=903  text='et'
+[2026-12-15 23:31:06] [INSERT] pos=905  text='ch'
+[2026-12-15 23:31:06] [INSERT] pos=907  text=' '
+[2026-12-15 23:31:06] [INSERT] pos=908  text='wo'
+[2026-12-15 23:31:07] [INSERT] pos=910  text='r'
+[2026-12-15 23:31:07] [INSERT] pos=911  text='d'
+[2026-12-15 23:31:08] [INSERT] pos=912  text='2'
+[2026-12-15 23:31:08] [INSERT] pos=913  text='00'
+[2026-12-15 23:31:08] [INSERT] pos=915  text='7'
+[2026-12-15 23:31:09] [INSERT] pos=916  text=' , but'
+[2026-12-15 23:31:10] [LIFECYCLE DUMP] reason=UIA element became unavailable (HRESULT=80040201) path=V:\udc64x\echtok3_composer_lifecycle-claude3.py_output\20261215_233110_578348.txt
+[2026-12-15 23:31:16] [NEW CONTROL] (6689428, 0, 18508, 'msedge.exe', 'hol - ---- Compiling Python to stand-alone bin on win10 - Go', 'Chrome_WidgetWin_1', (42, 41224816, 4, 2377, 8, 487))
+[2026-12-15 23:31:16] [BASELINE] (6689428, 0, 18508, 'msedge.exe', 'hol - ---- Compiling Python to stand-alone bin on win10 - Go', 'Chrome_WidgetWin_1', (42, 41224816, 4, 2377, 8, 487)) len=11
+[2026-12-15 23:31:21] [LIFECYCLE DUMP] reason=UIA element became unavailable (HRESULT=80040201) path=V:\udc64x\echtok3_composer_lifecycle-claude3.py_output\20261215_233121_924965.txt
+[2026-12-15 23:31:27] [NEW CONTROL] (6689428, 0, 18508, 'msedge.exe', 'hol - ---- Google Gemini https://gemini.google.com/app?today', 'Chrome_WidgetWin_1', (42, 41224816, 4, 2377, 8, 36832))
+[2026-12-15 23:31:27] [BASELINE] (6689428, 0, 18508, 'msedge.exe', 'hol - ---- Google Gemini https://gemini.google.com/app?today', 'Chrome_WidgetWin_1', (42, 41224816, 4, 2377, 8, 36832)) len=11
+[2026-12-15 23:31:30] [NEW CONTROL] (6689428, 0, 18508, 'msedge.exe', 'Word 2007 Fetching Issue ytc_none ---- 20261215 time233113 h', 'Chrome_WidgetWin_1', (42, 35064546, 4, 1220, 8, 34901))
+[2026-12-15 23:31:30] [BASELINE] (6689428, 0, 18508, 'msedge.exe', 'Word 2007 Fetching Issue ytc_none ---- 20261215 time233113 h', 'Chrome_WidgetWin_1', (42, 35064546, 4, 1220, 8, 34901)) len=1
+[2026-12-15 23:31:35] [REPLACE] pos=0  del='Ask Gemini\n'  ins="[LIFECYCLE] UIA element invalidation triggers a full-text dump\n[LIFECYCLE] Focus loss / tab switching alone does NOT trigger a dump\n[TRACKING] Different apps / input controls are tracked separately\n[TRACKING] cmd.exe / bash.exe / consoles are completely ignored\n[TRACKING] Keyboard and mouse activity refresh text snapshots\n[MANUAL] Ctrl+Enter → dump current control's change segments\n[WORD-DBG] focused cls='_wwg' top_cls='opusapp' proc='winword.exe' uia_source=Name uia_len=23\n[WORD-DBG] COM FAILED: com_error com_error(-2147352567, 'Exception occurred.', (0, 'Microsoft Word', 'Could not open macro storage.', None, 0, -2146822307), None)\n[NEW CONTROL] pid=6820 proc=explorer.exe runtime_id=(6820, -2109884016, 0)\n[BASELINE] 6820 len=26 source=ValuePattern\n[NEW CONTROL] pid=6820 proc=explorer.exe runtime_id=(6820, -2110000704, 0)\n[BASELINE] 6820 len=26 source=ValuePattern    --i am using this to fetch word2007 , but"
+[2026-12-15 23:32:13] [NEW CONTROL] (6689428, 0, 18508, 'msedge.exe', 'Diagnose Word 2007 Capture ytc_none ---- 20261215 time233134', 'Chrome_WidgetWin_1', (42, 35064546, 4, 1220, 8, 34901))
+[2026-12-15 23:32:13] [BASELINE] (6689428, 0, 18508, 'msedge.exe', 'Diagnose Word 2007 Capture ytc_none ---- 20261215 time233134', 'Chrome_WidgetWin_1', (42, 35064546, 4, 1220, 8, 34901)) len=1
+[2026-12-15 23:32:14] [REPLACE] pos=0  del='\n'  ins='can '
+[2026-12-15 23:32:15] [INSERT] pos=4  text='u'
+[2026-12-15 23:32:15] [INSERT] pos=5  text=' '
+[2026-12-15 23:32:15] [INSERT] pos=6  text='t'
+[2026-12-15 23:32:15] [INSERT] pos=7  text='ry '
+[2026-12-15 23:32:16] [INSERT] pos=10  text='ju'
+[2026-12-15 23:32:16] [INSERT] pos=12  text='st '
+[2026-12-15 23:32:18] [INSERT] pos=15  text='use'
+[2026-12-15 23:32:18] [INSERT] pos=18  text=' '
+[2026-12-15 23:32:18] [INSERT] pos=19  text='a '
+[2026-12-15 23:32:18] [INSERT] pos=21  text='ve'
+[2026-12-15 23:32:19] [INSERT] pos=23  text='ry'
+[2026-12-15 23:32:19] [INSERT] pos=25  text=' '
+[2026-12-15 23:32:19] [INSERT] pos=26  text='l'
+[2026-12-15 23:32:20] [INSERT] pos=27  text='oo'
+[2026-12-15 23:32:20] [INSERT] pos=29  text='en'
+[2026-12-15 23:32:21] [DELETE] pos=30  len=1  text='n'
+[2026-12-15 23:32:21] [DELETE] pos=29  len=1  text='e'
+[2026-12-15 23:32:21] [INSERT] pos=29  text='sen '
+[2026-12-15 23:32:22] [INSERT] pos=33  text='ap'
+[2026-12-15 23:32:22] [INSERT] pos=35  text='pr'
+[2026-12-15 23:32:22] [INSERT] pos=37  text='oac'
+[2026-12-15 23:32:23] [INSERT] pos=40  text='h '
+[2026-12-15 23:32:23] [INSERT] pos=42  text='that '
+[2026-12-15 23:32:24] [INSERT] pos=47  text='fe'
+[2026-12-15 23:32:24] [INSERT] pos=49  text='t'
+[2026-12-15 23:32:24] [INSERT] pos=50  text='ch '
+[2026-12-15 23:32:25] [INSERT] pos=53  text='all'
+[2026-12-15 23:32:25] [INSERT] pos=56  text=' '
+[2026-12-15 23:32:26] [INSERT] pos=57  text='wor'
+[2026-12-15 23:32:27] [INSERT] pos=60  text='d20'
+[2026-12-15 23:32:27] [INSERT] pos=63  text='0'
+[2026-12-15 23:32:28] [INSERT] pos=64  text='7 '
+[2026-12-15 23:32:28] [INSERT] pos=66  text="'s"
+[2026-12-15 23:32:28] [INSERT] pos=68  text=' te'
+[2026-12-15 23:32:29] [INSERT] pos=71  text='xt '
+[2026-12-15 23:32:29] [INSERT] pos=74  text=', '
+[2026-12-15 23:32:30] [INSERT] pos=76  text='n'
+[2026-12-15 23:32:30] [INSERT] pos=77  text='o ma'
+[2026-12-15 23:32:30] [INSERT] pos=81  text='tt'
+[2026-12-15 23:32:31] [INSERT] pos=83  text='er it '
+[2026-12-15 23:32:32] [INSERT] pos=89  text='is '
+[2026-12-15 23:32:32] [INSERT] pos=92  text='ed'
+[2026-12-15 23:32:32] [INSERT] pos=94  text='i'
+[2026-12-15 23:32:33] [INSERT] pos=95  text='t'
+[2026-12-15 23:32:33] [INSERT] pos=96  text='a'
+[2026-12-15 23:32:33] [INSERT] pos=97  text='ble'
+[2026-12-15 23:32:34] [INSERT] pos=100  text=' o'
+[2026-12-15 23:32:34] [INSERT] pos=102  text='r'
+[2026-12-15 23:32:34] [INSERT] pos=103  text='not '
+[2026-12-15 23:32:35] [INSERT] pos=107  text=' '
+[2026-12-15 23:32:35] [INSERT] pos=108  text=' '
+[2026-12-15 23:32:37] [INSERT] pos=103  text=' '
+[2026-12-15 23:32:39] [NEW CONTROL] (6689428, 0, 18508, 'msedge.exe', 'hol - ---- Fixing Word 2007 COM Error - Google Gemini https:', 'Chrome_WidgetWin_1', (42, 41224816, 4, 2377, 8, 36832))
+[2026-12-15 23:32:39] [BASELINE] (6689428, 0, 18508, 'msedge.exe', 'hol - ---- Fixing Word 2007 COM Error - Google Gemini https:', 'Chrome_WidgetWin_1', (42, 41224816, 4, 2377, 8, 36832)) len=11
+[2026-12-15 23:32:57] [REPLACE] pos=0  del='Ask Gemini\n'  ins='hi'
+[2026-12-15 23:32:57] [INSERT] pos=2  text=', '
+[2026-12-15 23:32:58] [INSERT] pos=4  text='i'
+[2026-12-15 23:32:58] [INSERT] pos=5  text=' '
+[2026-12-15 23:32:58] [INSERT] pos=6  text='am'
+[2026-12-15 23:32:59] [INSERT] pos=8  text='u'
+[2026-12-15 23:32:59] [INSERT] pos=9  text='sing '
+[2026-12-15 23:32:59] [DELETE] pos=11  len=3  text='ng '
+[2026-12-15 23:33:00] [DELETE] pos=9  len=2  text='si'
+[2026-12-15 23:33:00] [DELETE] pos=8  len=1  text='u'
+[2026-12-15 23:33:00] [INSERT] pos=8  text=' '
+[2026-12-15 23:33:01] [INSERT] pos=9  text='using '
+[2026-12-15 23:33:01] [INSERT] pos=15  text='a '
+[2026-12-15 23:33:02] [INSERT] pos=17  text='chi'
+[2026-12-15 23:33:02] [INSERT] pos=20  text='nese'
+[2026-12-15 23:33:03] [INSERT] pos=24  text=' '
+[2026-12-15 23:33:04] [INSERT] pos=25  text='v'
+[2026-12-15 23:33:04] [INSERT] pos=26  text='er'
+[2026-12-15 23:33:05] [DELETE] pos=26  len=2  text='er'
+[2026-12-15 23:33:05] [DELETE] pos=25  len=1  text='v'
+[2026-12-15 23:33:05] [INSERT] pos=25  text='23'
+[2026-12-15 23:33:06] [INSERT] pos=27  text='0'
+[2026-12-15 23:33:06] [INSERT] pos=28  text='MB'
+[2026-12-15 23:33:06] [INSERT] pos=30  text=' '
+[2026-12-15 23:33:07] [DELETE] pos=27  len=4  text='0MB '
+[2026-12-15 23:33:07] [DELETE] pos=26  len=1  text='3'
+[2026-12-15 23:33:07] [DELETE] pos=25  len=1  text='2'
+[2026-12-15 23:33:18] [NEW CONTROL] (2036664, 0, 6820, 'explorer.exe', 'V:\\downloads1\\setupcds_github\\off-ice20-07-sp3-pe-20180122-3', 'CabinetWClass', (6820, 1608276352, 0))
+[2026-12-15 23:33:18] [BASELINE] (2036664, 0, 6820, 'explorer.exe', 'V:\\downloads1\\setupcds_github\\off-ice20-07-sp3-pe-20180122-3', 'CabinetWClass', (6820, 1608276352, 0)) len=8
+[2026-12-15 23:33:24] [INSERT] pos=25  text='2'
+[2026-12-15 23:33:24] [INSERT] pos=26  text='22'
+[2026-12-15 23:33:24] [INSERT] pos=28  text='MB'
+[2026-12-15 23:33:25] [INSERT] pos=30  text=' '
+[2026-12-15 23:33:25] [INSERT] pos=31  text='v'
+[2026-12-15 23:33:25] [INSERT] pos=32  text='er'
+[2026-12-15 23:33:26] [INSERT] pos=34  text='sion '
+[2026-12-15 23:33:26] [INSERT] pos=39  text='of '
+[2026-12-15 23:33:27] [INSERT] pos=42  text='wo'
+[2026-12-15 23:33:27] [INSERT] pos=44  text='r'
+[2026-12-15 23:33:27] [INSERT] pos=45  text='d'
+[2026-12-15 23:33:28] [INSERT] pos=46  text='2'
+[2026-12-15 23:33:28] [INSERT] pos=47  text='0'
+[2026-12-15 23:33:28] [INSERT] pos=48  text='0'
+[2026-12-15 23:33:28] [INSERT] pos=49  text='7'
+[2026-12-15 23:33:29] [INSERT] pos=50  text=' '
+[2026-12-15 23:33:29] [INSERT] pos=51  text=' '
+[2026-12-15 23:33:29] [INSERT] pos=52  text='-'
+[2026-12-15 23:33:29] [INSERT] pos=53  text='-'
+[2026-12-15 23:33:30] [INSERT] pos=54  text='is'
+[2026-12-15 23:33:30] [INSERT] pos=56  text='th'
+[2026-12-15 23:33:30] [DELETE] pos=56  len=2  text='th'
+[2026-12-15 23:33:31] [INSERT] pos=56  text=' taht'
+[2026-12-15 23:33:32] [DELETE] pos=60  len=1  text='t'
+[2026-12-15 23:33:32] [DELETE] pos=58  len=2  text='ah'
+[2026-12-15 23:33:32] [INSERT] pos=58  text='hat '
+[2026-12-15 23:33:33] [INSERT] pos=62  text='po'
+[2026-12-15 23:33:33] [INSERT] pos=64  text='s'
+[2026-12-15 23:33:33] [INSERT] pos=65  text='sible'
+[2026-12-15 23:33:33] [INSERT] pos=70  text=' '
+[2026-12-15 23:33:34] [INSERT] pos=71  text='t'
+[2026-12-15 23:33:34] [INSERT] pos=72  text='hey'
+[2026-12-15 23:33:35] [INSERT] pos=75  text=' '
+[2026-12-15 23:33:35] [INSERT] pos=76  text='re'
+[2026-12-15 23:33:36] [INSERT] pos=78  text='move '
+[2026-12-15 23:33:36] [INSERT] pos=83  text='the '
+[2026-12-15 23:33:37] [INSERT] pos=87  text='com'
+[2026-12-15 23:33:38] [INSERT] pos=90  text=' '
+[2026-12-15 23:33:38] [INSERT] pos=91  text='i'
+[2026-12-15 23:33:38] [INSERT] pos=92  text='ter'
+[2026-12-15 23:33:39] [INSERT] pos=95  text='fa'
+[2026-12-15 23:33:39] [INSERT] pos=97  text='c'
+[2026-12-15 23:33:39] [DELETE] pos=95  len=3  text='fac'
+[2026-12-15 23:33:40] [DELETE] pos=93  len=2  text='er'
+[2026-12-15 23:33:40] [DELETE] pos=92  len=1  text='t'
+[2026-12-15 23:33:40] [INSERT] pos=92  text='n'
+[2026-12-15 23:33:40] [INSERT] pos=93  text='t'
+[2026-12-15 23:33:40] [INSERT] pos=94  text='er'
+[2026-12-15 23:33:41] [INSERT] pos=96  text='fa'
+[2026-12-15 23:33:41] [INSERT] pos=98  text='c'
+[2026-12-15 23:33:41] [INSERT] pos=99  text='e '
+[2026-12-15 23:33:41] [INSERT] pos=101  text=' '
+[2026-12-15 23:33:42] [INSERT] pos=102  text=' ?'
+[2026-12-15 23:33:47] [REPLACE] pos=0  del="can u try just use a very loosen approach that fetch all word2007 's text , no matter it is editable or not   "  ins='\n'
+[2026-12-15 23:33:53] [NEW CONTROL] (6689428, 0, 18508, 'msedge.exe', 'Fixing Word 2007 COM Error - Google Gemini and 1 more page -', 'Chrome_WidgetWin_1', (42, 41224816, 4, 2377, 8, 12))
+[2026-12-15 23:33:53] [BASELINE] (6689428, 0, 18508, 'msedge.exe', 'Fixing Word 2007 COM Error - Google Gemini and 1 more page -', 'Chrome_WidgetWin_1', (42, 41224816, 4, 2377, 8, 12)) len=11864
+[2026-12-15 23:34:19] [REPLACE] pos=0  del='\n'  ins='hi, i am using a chinese 222MB version of word2007  --is that possible they remove the com interface   ?'
+[2026-12-15 23:34:29] [NEW CONTROL] (6689428, 0, 18508, 'msedge.exe', 'hol - ---- Fixing Word 2007 COM Error - Google Gemini https:', 'Chrome_WidgetWin_1', (42, 41224816, 4, 2377, 8, 12))
+[2026-12-15 23:34:29] [BASELINE] (6689428, 0, 18508, 'msedge.exe', 'hol - ---- Fixing Word 2007 COM Error - Google Gemini https:', 'Chrome_WidgetWin_1', (42, 41224816, 4, 2377, 8, 12)) len=11930
+[2026-12-15 23:34:33] [REPLACE] pos=0  del='hi, i am using a chinese 222MB version of word2007  --is that possible they remove the com interface   ?'  ins='\n'
+[2026-12-15 23:34:40] [NEW CONTROL] (6689428, 0, 18508, 'msedge.exe', 'New tab and 2 more pages - Profile 1 - Microsoft\u200b Edge', 'Chrome_WidgetWin_1', (42, 6689428, 4, 0, 0, 327))
+[2026-12-15 23:34:42] [BASELINE] (6689428, 0, 18508, 'msedge.exe', 'New tab and 2 more pages - Profile 1 - Microsoft\u200b Edge', 'Chrome_WidgetWin_1', (42, 6689428, 4, 0, 0, 327)) len=64
+[2026-12-15 23:34:42] [NEW CONTROL] (6689428, 0, 18508, 'msedge.exe', 'New tab and 2 more pages - Profile 1 - Microsoft\u200b Edge', 'Chrome_WidgetWin_1', (42, 1577856, 4, 2466, 1, 7))
+[2026-12-15 23:34:42] [BASELINE] (6689428, 0, 18508, 'msedge.exe', 'New tab and 2 more pages - Profile 1 - Microsoft\u200b Edge', 'Chrome_WidgetWin_1', (42, 1577856, 4, 2466, 1, 7)) len=44
+[2026-12-15 23:34:44] [LIFECYCLE DUMP] reason=UIA element became unavailable (HRESULT=80040201) path=V:\udc64x\echtok3_composer_lifecycle-claude3.py_output\20261215_233444_015403.txt
+[2026-12-15 23:34:45] [REPLACE] pos=11538  del='￼\n￼\n￼\n￼\n￼\n￼\n￼\nLimit reached. Resets 11:40 PM\nSee usage\nUpgrade\nUpload & tools\nAsk Gemini\n￼\nOpen mode picker, currently Auto\nStop response\nGemini is AI and can make mistakes.\nUpgrade to Google AI Plus\nOpen menu for conversation actions.\nExport all chats\nVisible Ask TS (1) [drag]\n[1] 2026-12-15 23:34:08  You said My GetActiveObject test or Al…\nGemini is typing'  ins='Gemini said\nIf GetActiveObject("Word.Application") or Alt+F11 fails in this 222 MB Word 2007 build, the repackaged build is either missing VBA/COM components, running unregistered or under a different privilege level, or hitting a broken COM/macro subsystem—meaning Word COM automation (get_word_text) is unlikely to work reliably on this build without switching to a full installation or a non-COM text capture path.\nWhat Each Failure Points To\nAlt+F11 fails or errors: Visual Basic for Applications (VBA) or the macro/storage subsystem is stripped, disabled, or corrupted in the 222 MB repack. Because Word\'s COM object model and macro storage share underlying Office components, this directly explains Could not open macro storage. (-2146822307) seen earlier.\nGetActiveObject("Word.Application") fails: Word 2007 is either not registered in the system/Running Object Table (ROT), was launched from a portable/green wrapper without registering its COM server, or is running at a different UAC elevation/bitness than your Python script.\nHow to Confirm & Work Around It\n1\nCheck the exact error text from both tests\n2 min\nNote the exact error message or code when pressing Alt+F11 in Word 2007 and when running GetActiveObject("Word.Application")\n in Python.\nVerification: You have the exact error strings (for example, a missing VBE DLL/macro error vs. a COM MK_E_UNAVAILABLE / com_error code).\n2\nCheck Word and Python elevation and bitness\n3 min\nVerify whether WINWORD.EXE\n and your Python script run with the same privileges (both elevated or both standard) and matching architecture.\nVerification: Both processes show the same elevation/architecture in Task Manager or your shell check.\n3\nDecide between full Office/UIA or non-COM capture\n3 min\nIf Alt+F11 or COM registration is missing from the 222 MB build, install a standard Word 2007 build if you need Word.Application COM access, or rely on UIA/keyboard/Win32 capture rather than waiting on WordCOM\n.\nVerification: Your tracker logs text changes in your target workflow without repeated COM FAILED messages. \nWhat happened in your test?  \nAlt+F11 showed an error  \nGetActiveObject raised an error  \nCapture Word without COM \n￼\nGood response\nBad response\nRedo\nCopy\nShow more options\n￼\nScroll to bottom\n￼\n￼\n￼\nLimit reached. Resets 11:40 PM\nSee usage\nUpgrade\nUpload & tools\nAsk Gemini\n￼\nOpen mode picker, currently Auto\nDictate (^⇧D)\n￼\nGemini is AI and can make mistakes.\nUpgrade to Google AI Plus\nOpen menu for conversation actions.\nExport all chats\nVisible Ask TS (1) [drag]\n[1] 2026-12-15 23:34:08  You said My GetActiveObject test or Al…\n￼'
+[2026-12-15 23:34:55] [REPLACE] pos=13604  del=' \nWhat happened in your test?  \nAlt+F11 showed an error  \nGetActiveObject raised an error  \nCapture Word without COM \n￼\nGood response\nBad response\nRedo\nCopy\nShow more options\n￼\nScroll to bottom\n￼\n￼\n￼\nLimit reached. Resets 11:40 PM\nSee usage\nUpgrade\nUpload & tools\nAsk Gemini\n￼\nOpen mode picker, currently Auto\nDictate (^⇧D)\n￼\nGemini is AI and can make mistakes.\nUpgrade to Google AI Plus\nOpen menu for conversation actions.\nExport all chats\nVisible Ask TS (1) [drag]\n[1] 2026-12-15 23:34:08  You said My GetActiveObject test or Al…\n￼'  ins='\n￼\n￼\nGood response\nBad response\nCopy\nShow more options\nYou said How can I capture text from this Word 2007 build without using Word COM?\nCopy prompt\nEdit\n￼\n￼\n￼\n￼\n￼\n￼\nLimit reached. Resets 11:40 PM\nSee usage\nUpgrade\nUpload & tools\nAsk Gemini\n￼\nOpen mode picker, currently Auto\nStop response\nGemini is AI and can make mistakes.\nUpgrade to Google AI Plus\nOpen menu for conversation actions.\nExport all chats\nVisible Ask TS (1) [drag]\n[1] 2026-12-15 23:34:52  You said How can I capture text from t…\nGemini is typing'
+[2026-12-15 23:35:26] [NEW CONTROL] (6689428, 0, 18508, 'msedge.exe', 'myaccount - ---- Your first chat with Claude - Claude https:', 'Chrome_WidgetWin_1', (42, 1053684, 4, 2457, 8, 191))
+[2026-12-15 23:35:26] [BASELINE] (6689428, 0, 18508, 'msedge.exe', 'myaccount - ---- Your first chat with Claude - Claude https:', 'Chrome_WidgetWin_1', (42, 1053684, 4, 2457, 8, 191)) len=1
+[2026-12-15 23:35:36] [NEW CONTROL] (6689428, 0, 18508, 'msedge.exe', 'myaccount - ---- vul Accelerating database loading with back', 'Chrome_WidgetWin_1', (42, 1053684, 4, 2457, 8, 191))
+[2026-12-15 23:35:36] [BASELINE] (6689428, 0, 18508, 'msedge.exe', 'myaccount - ---- vul Accelerating database loading with back', 'Chrome_WidgetWin_1', (42, 1053684, 4, 2457, 8, 191)) len=2
+[2026-12-15 23:35:57] [NEW CONTROL] (6689428, 0, 18508, 'msedge.exe', 'myaccount - ---- explorer3.js Showing bag name in chat info ', 'Chrome_WidgetWin_1', (42, 1053684, 4, 2457, 8, 191))
+[2026-12-15 23:35:57] [BASELINE] (6689428, 0, 18508, 'msedge.exe', 'myaccount - ---- explorer3.js Showing bag name in chat info ', 'Chrome_WidgetWin_1', (42, 1053684, 4, 2457, 8, 191)) len=2
+[2026-12-15 23:36:04] [NEW CONTROL] (6689428, 0, 18508, 'msedge.exe', 'myaccount - ---- Echtok fulltext dump on composer close - Cl', 'Chrome_WidgetWin_1', (42, 1053684, 4, 2457, 8, 191))
+[2026-12-15 23:36:04] [BASELINE] (6689428, 0, 18508, 'msedge.exe', 'myaccount - ---- Echtok fulltext dump on composer close - Cl', 'Chrome_WidgetWin_1', (42, 1053684, 4, 2457, 8, 191)) len=1
+[2026-12-15 23:36:14] [NEW CONTROL] (6689428, 0, 18508, 'msedge.exe', 'myaccount - ---- yt-cue-snap 5.0 Will this log repeat canon ', 'Chrome_WidgetWin_1', (42, 1053684, 4, 2457, 8, 191))
+[2026-12-15 23:36:14] [BASELINE] (6689428, 0, 18508, 'msedge.exe', 'myaccount - ---- yt-cue-snap 5.0 Will this log repeat canon ', 'Chrome_WidgetWin_1', (42, 1053684, 4, 2457, 8, 191)) len=1
+[2026-12-15 23:36:17] [NEW CONTROL] (6689428, 0, 18508, 'msedge.exe', 'myaccount - ---- Controlling JavaScript loading in Edge - Cl', 'Chrome_WidgetWin_1', (42, 1053684, 4, 2457, 8, 191))
+[2026-12-15 23:36:17] [BASELINE] (6689428, 0, 18508, 'msedge.exe', 'myaccount - ---- Controlling JavaScript loading in Edge - Cl', 'Chrome_WidgetWin_1', (42, 1053684, 4, 2457, 8, 191)) len=1
+[2026-12-15 23:36:19] [NEW CONTROL] (6689428, 0, 18508, 'msedge.exe', 'myaccount - ---- iPhone 6 Plus HTTPS proxy not used by App S', 'Chrome_WidgetWin_1', (42, 1053684, 4, 2457, 8, 191))
+[2026-12-15 23:36:19] [BASELINE] (6689428, 0, 18508, 'msedge.exe', 'myaccount - ---- iPhone 6 Plus HTTPS proxy not used by App S', 'Chrome_WidgetWin_1', (42, 1053684, 4, 2457, 8, 191)) len=1
+[2026-12-15 23:36:23] [NEW CONTROL] (6689428, 0, 18508, 'msedge.exe', 'myaccount - ---- Uploading files to chat workspace - Claude ', 'Chrome_WidgetWin_1', (42, 1053684, 4, 2457, 8, 191))
+[2026-12-15 23:36:23] [BASELINE] (6689428, 0, 18508, 'msedge.exe', 'myaccount - ---- Uploading files to chat workspace - Claude ', 'Chrome_WidgetWin_1', (42, 1053684, 4, 2457, 8, 191)) len=1
+[2026-12-15 23:36:24] [REPLACE] pos=13764  del='￼\n￼\n￼\nLimit reached. Resets 11:40 PM\nSee usage\nUpgrade\nUpload & tools\nAsk Gemini\n￼\nOpen mode picker, currently Auto\nStop response\nGemini is AI and can make mistakes.\nUpgrade to Google AI Plus\nOpen menu for conversation actions.\nExport all chats\nVisible Ask TS (1) [drag]\n[1] 2026-12-15 23:34:52  You said How can I capture text from t…\nGemini is typing'  ins='Scroll to bottom\n￼\n￼\n￼\nLimit reached. Resets 11:40 PM\nSee usage\nUpgrade\nUpload & tools\nAsk Gemini\n￼\nOpen mode picker, currently Auto\nStop response\nGemini is AI and can make mistakes.\nUpgrade to Google AI Plus\nOpen menu for conversation actions.\nExport all chats\nHeld Ask TS (1) [drag]\n[1] 2026-12-15 23:34:52  You said How can I capture text from t…\n￼'
+[2026-12-15 23:36:41] [REPLACE] pos=0  del='\n'  ins='wri'
+[2026-12-15 23:36:42] [INSERT] pos=3  text='te'
+[2026-12-15 23:36:43] [INSERT] pos=5  text=' me a '
+[2026-12-15 23:36:43] [INSERT] pos=11  text='test'
+[2026-12-15 23:36:44] [INSERT] pos=15  text=' o'
+[2026-12-15 23:36:44] [INSERT] pos=17  text='n '
+[2026-12-15 23:36:46] [INSERT] pos=19  text='if '
+[2026-12-15 23:36:46] [INSERT] pos=22  text='com'
+[2026-12-15 23:36:47] [INSERT] pos=25  text=' '
+[2026-12-15 23:36:48] [INSERT] pos=26  text='i'
+[2026-12-15 23:36:48] [INSERT] pos=27  text='n'
+[2026-12-15 23:36:48] [INSERT] pos=28  text='terfa'
+[2026-12-15 23:36:49] [INSERT] pos=33  text='c'
+[2026-12-15 23:36:49] [INSERT] pos=34  text='e o'
+[2026-12-15 23:36:49] [INSERT] pos=37  text='f w'
+[2026-12-15 23:36:50] [INSERT] pos=40  text='o'
+[2026-12-15 23:36:50] [INSERT] pos=41  text='rd'
+[2026-12-15 23:36:51] [INSERT] pos=43  text='20'
+[2026-12-15 23:36:51] [INSERT] pos=45  text='07'
+[2026-12-15 23:36:52] [INSERT] pos=47  text=' '
+[2026-12-15 23:36:52] [INSERT] pos=48  text='is '
+[2026-12-15 23:36:52] [INSERT] pos=51  text='in'
+[2026-12-15 23:36:53] [INSERT] pos=53  text='stall'
+[2026-12-15 23:36:53] [INSERT] pos=58  text='ed'
+[2026-12-15 23:36:53] [INSERT] pos=60  text=' '
+[2026-12-15 23:36:54] [INSERT] pos=61  text=' ?'
+[2026-12-15 23:37:05] [REPLACE] pos=13758  del='￼\n￼\n￼\nScroll to bottom\n￼\n￼\n￼\nLimit reached. Resets 11:40 PM\nSee usage\nUpgrade\nUpload & tools\nAsk Gemini\n￼\nOpen mode picker, currently Auto\nStop response\nGemini is AI and can make mistakes.\nUpgrade to Google AI Plus\nOpen menu for conversation actions.\nExport all chats\nHeld Ask TS (1) [drag]\n[1] 2026-12-15 23:34:52  You said How can I capture text from t…\n￼'  ins='Gemini said\nWhen COM is unavailable or broken in a stripped Word 2007 build, you cannot read the live ActiveDocument object model directly—but you can still capture text through UIA text ranges / accessibility names, keystroke/clipboard delta capture, or watching the saved file on disk. Because Word 2007 renders the document canvas inside a custom _WwG child window rather than a standard Win32 Edit/RichEdit control or a full modern UIA TextPattern, there is no single universal "read whole document" API without COM, so each non-COM approach has specific trade-offs.\nNon-COM Options for Word 2007\nApproach\nHow It Works Without COM\nPros\nCons / Caveats\nUIA TextPattern / Name fallback\nQuery TextPattern (when available) or walk/read UIA element properties (Name / visible ranges) in uiautomation.\nZero interference with user input or clipboard; fits your existing UIA polling loop.\nWord 2007 _WwG often exposes incomplete or empty TextPattern / paragraph text depending on build and view.\nKeystroke / delta capture\nRecord typed characters, navigation keys, and deletions from your WH_KEYBOARD_LLhook into list_A segments instead of requiring a full-document read.\nWorks even when COM and UIA document text are both missing; matches your existing segment model.\nDoes not automatically capture text pasted via mouse menus or edited outside tracked events unless combined with other signals.\nClipboard or file-save watcher\nMonitor clipboard text changes or watch the .doc/.docx file\'s st_mtime / save events when the user saves.\nCaptures exact full text on save or copy without touching Word internals.\nOnly updates on save or copy—not on every keystroke while typing unsaved text.\nMore options\nSteps to Capture Text Without COM\n1\nStop treating COM failure as fatal in Word 2007\n2 min\nKeep get_word_text returning None when COM fails, and allow get_text_and_caret to fall back to whatever UIA TextPattern or Name returns rather than blocking tracking when WordCOM\n is unavailable.\nVerification: [WORD-DBG] COM FAILED... no longer stops the rest of your capture loop from running.\n2\nRecord keystroke deltas into list_A even when full text is empty\n4 min\nIn low_level_keyboard_proc / grab_and_track, when current_text is empty or unavailable for a Word _WwG control (source == "None" or ""), append printable character/key events or caret changes as Segment entries in state.list_A so you still retain typed edits before a manual Ctrl+Enter\n dump or lifecycle end.\nVerification: Pressing Ctrl+Enter while typing in Word 2007 prints non-empty list_A segments even when last_text is empty.\n3\nOptionally watch saved files or clipboard updates\n3 min\nIf you also need full-document snapshots for Word 2007, add a lightweight check for file modification timestamps (os.stat) on open/saved .doc/.docx files or read plain text via Win32 clipboard (win32clipboard\n) when the user copies.\nVerification: Saving or copying in Word 2007 updates your recorded snapshot or dump output without raising COM exceptions. \nWhich non-COM capture behavior fits your workflow best?  \nLog typed keys when text is empty  \nWatch saved Word files \n￼\nGood response\nBad response\nRedo\nCopy\nShow more options\n￼\nScroll to bottom\n￼\n￼\n￼\nLimit reached. Resets 11:40 PM\nSee usage\nUpgrade\nUpload & tools\nAsk Gemini\n￼\nOpen mode picker, currently Auto\nDictate (^⇧D)\n￼\nGemini is AI and can make mistakes.\nUpgrade to Google AI Plus\nOpen menu for conversation actions.\nExport all chats\nHeld Ask TS (1) [drag]\n[1] 2026-12-15 23:34:08  You said My GetActiveObject test or Al…\nSearching the web'
+[2026-12-15 23:37:07] [REPLACE] pos=0  del='write me a test on if com interface of word2007 is installed  ?'  ins='\n'
+[2026-12-15 23:37:17] [NEW CONTROL] (33624456, 18420348, 6820, 'explorer.exe', 'Run', '#32770', (42, 18420348))
+[2026-12-15 23:37:17] [BASELINE] (33624456, 18420348, 6820, 'explorer.exe', 'Run', '#32770', (42, 18420348)) len=7
+[2026-12-15 23:37:18] [LIFECYCLE DUMP] reason=UIA element became unavailable (HRESULT=80040201) path=V:\udc64x\echtok3_composer_lifecycle-claude3.py_output\20261215_233718_021382.txt
+[2026-12-15 23:37:33] [NEW CONTROL] (65830, 20386588, 6820, 'explorer.exe', 'Program Manager', 'Progman', (42, 20386588))
+[2026-12-15 23:37:33] [BASELINE] (65830, 20386588, 6820, 'explorer.exe', 'Program Manager', 'Progman', (42, 20386588)) len=23

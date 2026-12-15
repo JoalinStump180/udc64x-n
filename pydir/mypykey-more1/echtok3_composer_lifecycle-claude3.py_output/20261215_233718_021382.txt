@@ -1,0 +1,8 @@
+=== COMPOSER / CONTROL LIFETIME ENDED ===
+Timestamp : 2026-12-15 23:37:18
+Reason    : UIA element became unavailable (HRESULT=80040201)
+Control   : (33624456, 18420348, 6820, 'explorer.exe', 'Run', '#32770', (42, 18420348))
+Title     : Run
+Length    : 7
+=== TEXT ===
+notepad

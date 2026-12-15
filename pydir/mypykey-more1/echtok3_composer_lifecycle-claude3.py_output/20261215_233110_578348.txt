@@ -1,0 +1,44 @@
+=== COMPOSER / CONTROL LIFETIME ENDED ===
+Timestamp : 2026-12-15 23:31:10
+Reason    : UIA element became unavailable (HRESULT=80040201)
+Control   : (6689428, 0, 18508, 'msedge.exe', 'echtok3 composer Office 2007 Text Retrieval ytc_none ---- 20', 'Chrome_WidgetWin_1', (42, 35064546, 4, 1220, 8, 34044))
+Title     : echtok3 composer Office 2007 Text Retrieval ytc_none ---- 20
+Length    : 924
+=== TEXT ===
+[LIFECYCLE] UIA element invalidation triggers a full-text dump
+[LIFECYCLE] Focus loss / tab switching alone does NOT trigger a dump
+[TRACKING] Different apps / input controls are tracked separately
+[TRACKING] cmd.exe / bash.exe / consoles are completely ignored
+[TRACKING] Keyboard and mouse activity refresh text snapshots
+[MANUAL] Ctrl+Enter → dump current control's change segments
+[WORD-DBG] focused cls='_wwg' top_cls='opusapp' proc='winword.exe' uia_source=Name uia_len=23
+[WORD-DBG] COM FAILED: com_error com_error(-2147352567, 'Exception occurred.', (0, 'Microsoft Word', 'Could not open macro storage.', None, 0, -2146822307), None)
+[NEW CONTROL] pid=6820 proc=explorer.exe runtime_id=(6820, -2109884016, 0)
+[BASELINE] 6820 len=26 source=ValuePattern
+[NEW CONTROL] pid=6820 proc=explorer.exe runtime_id=(6820, -2110000704, 0)
+[BASELINE] 6820 len=26 source=ValuePattern    --i am using this to fetch word2007 , but
+
+
+
+=== SEGMENTS (list_A) ===
+pos=0  "[LIFECYCLE] UIA element invalidation triggers a full-text dump\n[LIFECYCLE] Focus loss / tab switching alone does NOT trigger a dump\n[TRACKING] Different apps / input controls are tracked separately\n[TRACKING] cmd.exe / bash.exe / consoles are completely ignored\n[TRACKING] Keyboard and mouse activity refresh text snapshots\n[MANUAL] Ctrl+Enter → dump current control's change segments\n[WORD-DBG] focused cls='_wwg' top_cls='opusapp' proc='winword.exe' uia_source=Name uia_len=23\n[WORD-DBG] COM FAILED: com_error com_error(-2147352567, 'Exception occurred.', (0, 'Microsoft Word', 'Could not open macro storage.', None, 0, -2146822307), None)\n[NEW CONTROL] pid=6820 proc=explorer.exe runtime_id=(6820, -2109884016, 0)\n[BASELINE] 6820 len=26 source=ValuePattern\n[NEW CONTROL] pid=6820 proc=explorer.exe runtime_id=(6820, -2110000704, 0)\n[BASELINE] 6820 len=26 source=ValuePattern\n"
+pos=877  '  '
+pos=879  '  '
+pos=881  '--'
+pos=883  'i'
+pos=884  ' am'
+pos=887  ' '
+pos=888  'us'
+pos=890  'ing t'
+pos=895  'his '
+pos=899  'to f'
+pos=903  'et'
+pos=905  'ch'
+pos=907  ' '
+pos=908  'wo'
+pos=910  'r'
+pos=911  'd'
+pos=912  '2'
+pos=913  '00'
+pos=915  '7'
+pos=916  ' , but'

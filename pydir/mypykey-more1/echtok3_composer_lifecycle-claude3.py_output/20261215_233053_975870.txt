@@ -1,0 +1,7 @@
+=== COMPOSER / CONTROL LIFETIME ENDED ===
+Timestamp : 2026-12-15 23:30:53
+Reason    : UIA element became unavailable (HRESULT=80040201)
+Control   : (6689428, 0, 18508, 'msedge.exe', 'echtok3 composer Office 2007 Text Retrieval ytc_none ---- 20', 'Chrome_WidgetWin_1', (42, 35064546, 4, 1220, 8, 32761))
+Title     : echtok3 composer Office 2007 Text Retrieval ytc_none ---- 20
+Length    : 0
+=== TEXT ===

@@ -1,0 +1,49 @@
+for win7 , after setup python 3.8 , use this to compile it :  
+
+
+PyInstaller --onefile --noconsole --noconfirm --hidden-import comtypes.stream   --hidden-import comtypes --hidden-import comtypes.client --hidden-import comtypes.gen --hidden-import pywintypes --hidden-import win32api --hidden-import win32con --hidden-import win32gui --hidden-import win32event --hidden-import winerror --hidden-import uiautomation --exclude-module PyQt5 --exclude-module PyQt6 --exclude-module PySide2 --exclude-module PySide6 V:\udc64x\echtok3_composer_lifecycle.py
+
+optional cmdline switch:
+--noconsole
+------------------------
+
+
+pyInstaller --onedir --clean --hidden-import pywintypes --hidden-import win32api --hidden-import win32con --hidden-import win32gui --hidden-import win32event --hidden-import winerror --exclude-module PyQt5 --exclude-module PyQt6 --exclude-module PySide2 --exclude-module PySide6 echtok3.py
+PyInstaller --onedir --clean --hidden-import comtypes --collect-submodules comtypes --hidden-import pywintypes --hidden-import win32api --hidden-import win32con --hidden-import win32gui --hidden-import win32event --hidden-import winerror --exclude-module PyQt5 --exclude-module PyQt6 --exclude-module PySide2 --exclude-module PySide6 V:\udc64x\echtok3_exe.py
+PyInstaller --onefile --noconfirm --hidden-import comtypes --hidden-import comtypes.client --hidden-import comtypes.gen --hidden-import pywintypes --hidden-import win32api --hidden-import win32con --hidden-import win32gui --hidden-import win32event --hidden-import winerror --exclude-module PyQt5 --exclude-module PyQt6 --exclude-module PySide2 --exclude-module PySide6 V:\udc64x\echtok3_composer_lifecycle.py
+PyInstaller --onefile --noconfirm --hidden-import comtypes.stream   --hidden-import comtypes --hidden-import comtypes.client --hidden-import comtypes.gen --hidden-import pywintypes --hidden-import win32api --hidden-import win32con --hidden-import win32gui --hidden-import win32event --hidden-import winerror --hidden-import uiautomation --exclude-module PyQt5 --exclude-module PyQt6 --exclude-module PySide2 --exclude-module PySide6 V:\udc64x\echtok3_composer_lifecycle.py
+
+------------------------
+
+
+
+
+
+pyinstaller --onefile --clean --noconsole --exclude-module PyQt5 --exclude-module PyQt6 --exclude-module PySide2 --exclude-module PySide6 jcxkeylog2.py
+
+
+13669 INFO: Loading module hook "hook-xml.etree.cElementTree.py"...
+13671 INFO: Loading module hook "hook-xml.py"...
+13783 INFO: Looking for ctypes DLLs
+14014 WARNING: library UIAutomationClient_VC140_X86.dll required via ctypes not found
+14044 WARNING: library UIAutomationClient_VC140_X64.dll required via ctypes not found
+14087 INFO: Analyzing run-time hooks ...
+14093 INFO: Including run-time hook 'pyi_rth_multiprocessing.py'
+14110 INFO: Looking for dynamic libraries
+16542 INFO: Looking for eggs
+16543 INFO: Using Python library v:\mcpy308\python38.dll
+16545 INFO: Found binding redirects:
+
+
+
+C:\Users\sun>V:\udc64x\dist\echtok3_exe\echtok3_exe.exe
+Traceback (most recent call last):
+  File "echtok3_exe.py", line 16, in <module>
+  File "v:\mcpy308\lib\site-packages\PyInstaller\loader\pyimod03_importers.py", line 623, in exec_module
+    exec(bytecode, module.__dict__)
+  File "site-packages\uiautomation\__init__.py", line 4, in <module>
+  File "v:\mcpy308\lib\site-packages\PyInstaller\loader\pyimod03_importers.py", line 623, in exec_module
+    exec(bytecode, module.__dict__)
+  File "site-packages\uiautomation\uiautomation.py", line 23, in <module>
+ModuleNotFoundError: No module named 'comtypes'
+[18540] Failed to execute script echtok3_exe

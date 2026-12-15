@@ -1,0 +1,8 @@
+=== COMPOSER / CONTROL LIFETIME ENDED ===
+Timestamp : 2026-12-15 23:31:21
+Reason    : UIA element became unavailable (HRESULT=80040201)
+Control   : (6689428, 0, 18508, 'msedge.exe', 'hol - ---- Compiling Python to stand-alone bin on win10 - Go', 'Chrome_WidgetWin_1', (42, 41224816, 4, 2377, 8, 487))
+Title     : hol - ---- Compiling Python to stand-alone bin on win10 - Go
+Length    : 11
+=== TEXT ===
+Ask Gemini

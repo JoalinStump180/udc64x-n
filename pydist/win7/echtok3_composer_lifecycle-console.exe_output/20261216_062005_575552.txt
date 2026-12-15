@@ -1,0 +1,11 @@
+=== COMPOSER / CONTROL LIFETIME ENDED ===
+Timestamp : 2026-12-16 06:20:05
+Reason    : top-level window HWND became invalid
+Control   : (36245776, 5903376, 0, '', 'Run', '#32770', (42, 5903376))
+Title     : Run
+Length    : 7
+=== TEXT ===
+notepad
+
+=== SEGMENTS (list_A) ===
+pos=5  'ad'

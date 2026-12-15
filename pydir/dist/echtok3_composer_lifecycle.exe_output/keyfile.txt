@@ -1,0 +1,20 @@
+[2026-12-15 23:00:25] [LIFECYCLE DUMP] reason=UIA element became unavailable (HRESULT=80040201) path=V:\udc64x\n\pydir\dist\echtok3_composer_lifecycle.exe_output\20261215_230025_193255.txt
+[2026-12-15 23:00:27] [NEW CONTROL] (28840160, 0, 0, '', 'V:\\udc64x\\n\\pydir\\dist\\echtok3_composer_lifecycle.exe_output', 'CabinetWClass', (6820, 1715695360, 0))
+[2026-12-15 23:00:27] [BASELINE] (28840160, 0, 0, '', 'V:\\udc64x\\n\\pydir\\dist\\echtok3_composer_lifecycle.exe_output', 'CabinetWClass', (6820, 1715695360, 0)) len=26
+[2026-12-15 23:00:44] [LIFECYCLE DUMP] reason=UIA element became unavailable (HRESULT=80040201) path=V:\udc64x\n\pydir\dist\echtok3_composer_lifecycle.exe_output\20261215_230044_271782.txt
+[2026-12-15 23:00:44] [NEW CONTROL] (28840160, 0, 0, '', 'V:\\udc64x\\n\\pydir', 'CabinetWClass', (6820, 1935566240, 0))
+[2026-12-15 23:00:44] [BASELINE] (28840160, 0, 0, '', 'V:\\udc64x\\n\\pydir', 'CabinetWClass', (6820, 1935566240, 0)) len=4
+[2026-12-15 23:00:47] [LIFECYCLE DUMP] reason=UIA element became unavailable (HRESULT=80040201) path=V:\udc64x\n\pydir\dist\echtok3_composer_lifecycle.exe_output\20261215_230047_195681.txt
+[2026-12-15 23:00:47] [NEW CONTROL] (28840160, 0, 0, '', 'V:\\udc64x\\n\\pydir\\my-py-keylogger-win10', 'CabinetWClass', (6820, 1715667072, 0))
+[2026-12-15 23:00:47] [BASELINE] (28840160, 0, 0, '', 'V:\\udc64x\\n\\pydir\\my-py-keylogger-win10', 'CabinetWClass', (6820, 1715667072, 0)) len=12
+[2026-12-15 23:00:48] [NEW CONTROL] (28840160, 51908246, 0, '', 'V:\\udc64x\\n\\pydir\\my-py-keylogger-win10', 'CabinetWClass', (42, 51908246))
+[2026-12-15 23:00:48] [BASELINE] (28840160, 51908246, 0, '', 'V:\\udc64x\\n\\pydir\\my-py-keylogger-win10', 'CabinetWClass', (42, 51908246)) len=39
+[2026-12-15 23:00:50] [NEW CONTROL] (21238132, 3216212, 0, '', 'Run', '#32770', (42, 3216212))
+[2026-12-15 23:00:50] [BASELINE] (21238132, 3216212, 0, '', 'Run', '#32770', (42, 3216212)) len=3
+[2026-12-15 23:00:51] [LIFECYCLE DUMP] reason=top-level window HWND became invalid path=V:\udc64x\n\pydir\dist\echtok3_composer_lifecycle.exe_output\20261215_230051_478883.txt
+[2026-12-15 23:01:10] [NEW CONTROL] (28840160, 0, 0, '', 'V:\\udc64x\\n\\pydir', 'CabinetWClass', (6820, 1715695360, 0))
+[2026-12-15 23:01:10] [BASELINE] (28840160, 0, 0, '', 'V:\\udc64x\\n\\pydir', 'CabinetWClass', (6820, 1715695360, 0)) len=21
+[2026-12-15 23:01:10] [LIFECYCLE DUMP] reason=UIA element became unavailable (HRESULT=80040201) path=V:\udc64x\n\pydir\dist\echtok3_composer_lifecycle.exe_output\20261215_230110_727139.txt
+[2026-12-15 23:01:13] [LIFECYCLE DUMP] reason=UIA element became unavailable (HRESULT=80040201) path=V:\udc64x\n\pydir\dist\echtok3_composer_lifecycle.exe_output\20261215_230113_272031.txt
+[2026-12-15 23:01:13] [NEW CONTROL] (28840160, 0, 0, '', 'V:\\udc64x\\n\\pydir\\my-py-keylogger-old-versions', 'CabinetWClass', (6820, 1867329952, 0))
+[2026-12-15 23:01:13] [BASELINE] (28840160, 0, 0, '', 'V:\\udc64x\\n\\pydir\\my-py-keylogger-old-versions', 'CabinetWClass', (6820, 1867329952, 0)) len=10

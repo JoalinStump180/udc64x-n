@@ -1,0 +1,566 @@
+﻿# -*- coding: utf-8 -*-
+import os
+
+DUMP_DIR = r"V:\udc64x"
+MY_PID = os.getpid()
+dumped_windows = set()
+import win32gui
+import win32con
+import win32api
+import ctypes
+from ctypes import wintypes
+import threading
+import time
+from datetime import datetime
+import traceback
+import uiautomation as auto
+import comtypes
+from dataclasses import dataclass, field
+from typing import List, Tuple, Dict
+
+
+import sys
+import win32api
+import win32event
+import winerror
+import platform
+_SINGLE_INSTANCE_MUTEX = None
+
+def ensure_single_instance(name="Global\\jcxkeylog2_single_instance_mutex"):
+    global _SINGLE_INSTANCE_MUTEX
+    if platform.system() != "Windows":
+        return
+    _SINGLE_INSTANCE_MUTEX = win32event.CreateMutex(None, False, name)
+    if win32api.GetLastError() == winerror.ERROR_ALREADY_EXISTS:
+        sys.exit(0)
+from pathlib import Path
+def _script_log_dir() -> Path:
+    """Return (and create if needed) the log directory next to script or exe."""
+    if getattr(sys, "frozen", False):
+        target = Path(sys.executable).resolve()
+    else:
+        target = Path(__file__).resolve()
+    log_dir = target.parent / f"{target.name}_output"
+    log_dir.mkdir(parents=True, exist_ok=True)
+    return log_dir
+
+def get_dump_dir() -> str:
+    return str(_script_log_dir())
+
+def get_log_filepath() -> str:
+    return str(_script_log_dir() / "keyfile.txt")
+
+
+# ============================================================
+# Configuration
+# ============================================================
+
+LOG_FILE = r"V:\udc64x\keyfile.txt"
+running = True
+user32 = ctypes.windll.user32
+
+MAX_TEXT_LEN     = 8000000      # ignore controls larger than this
+MAX_LIST_A_SIZE  = 400000      # keep only newest N segments per control
+MAX_SEGMENT_LEN  = 200000       # truncate very long deltas
+
+# Process names we never want to track
+CONSOLE_PROCESSES = {
+    "cmd.exe", "bash.exe", "powershell.exe", "pwsh.exe",
+    "conhost.exe", "windowsterminal.exe", "wt.exe",
+    "mintty.exe", "git-bash.exe", "python.exe", "pythonw.exe"
+}
+
+# ============================================================
+# Per-control state
+# ============================================================
+
+@dataclass
+class Segment:
+    pos: int
+    text: str
+
+@dataclass
+class ControlState:
+    last_text: str = ""
+    list_A: List[Segment] = field(default_factory=list)
+    title: str = ""
+
+control_states: Dict[tuple, ControlState] = {}
+current_key: tuple = None
+
+
+def dump_closed_window(key: tuple, state: ControlState):
+    ts_file = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+    ts_human = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    dump_dir = get_dump_dir()
+    dump_path = os.path.join(dump_dir, f"{ts_file}.txt")
+
+    header = (
+        f"=== WINDOW CLOSED DUMP ===\n"
+        f"Timestamp : {ts_human}\n"
+        f"Control   : {key}\n"
+        f"Title     : {state.title}\n"
+        f"Length    : {len(state.last_text)}\n"
+        f"=== TEXT ===\n"
+    )
+    body = state.last_text
+
+    print("\n" + header + body + "\n==========================")
+
+    try:
+        with open(dump_path, "w", encoding="utf-8") as f:
+            f.write(header)
+            f.write(body)
+            if state.list_A:
+                f.write("\n\n=== SEGMENTS (list_A) ===\n")
+                for seg in sorted(state.list_A, key=lambda s: s.pos):
+                    f.write(f"pos={seg.pos}  {repr(seg.text)}\n")
+        print(f"Saved dump to: {dump_path}")
+    except Exception as e:
+        print(f"Dump file error: {e}")
+        
+        
+def check_closed_windows():
+    while running:
+        for key, state in list(control_states.items()):
+            hwnd = key[0]
+            if hwnd and hwnd not in dumped_windows:
+                if not win32gui.IsWindow(hwnd):
+                    dumped_windows.add(hwnd)
+                    dump_closed_window(key, state)
+        time.sleep(0.3)
+
+def _process_name(pid: int) -> str:
+    if not pid:
+        return ""
+    try:
+        import psutil
+        return psutil.Process(pid).name().lower()
+    except Exception:
+        pass
+    try:
+        handle = win32api.OpenProcess(0x1000, False, pid)
+        try:
+            buf = ctypes.create_unicode_buffer(260)
+            size = ctypes.c_uint(260)
+            if ctypes.windll.kernel32.QueryFullProcessImageNameW(
+                handle, 0, buf, ctypes.byref(size)
+            ):
+                return os.path.basename(buf.value).lower()
+        finally:
+            win32api.CloseHandle(handle)
+    except Exception:
+        pass
+    return ""
+CONSOLE_CLASSES = {
+    "consolewindowclass",
+    "cascadia_hosting_window_class",
+    "pseudoconsolewindow",
+}
+
+def get_control_key(focused) -> tuple:
+    try:
+        top = focused.GetTopLevelControl()
+        win_hwnd = getattr(top, "NativeWindowHandle", 0) or 0
+        ctrl_hwnd = getattr(focused, "NativeWindowHandle", 0) or 0
+        pid = 0
+        try:
+            _, pid = win32gui.GetWindowThreadProcessId(win_hwnd)
+        except Exception:
+            pass
+        proc_name = _process_name(pid)
+        title = (top.Name or "")[:60]
+        cls = ""
+        if win_hwnd:
+            try:
+                cls = win32gui.GetClassName(win_hwnd) or ""
+            except Exception:
+                pass
+        return (win_hwnd, ctrl_hwnd, pid, proc_name, title, cls)
+    except Exception:
+        return (0, 0, 0, "unknown", "unknown", "")
+
+def is_console_process(key: tuple) -> bool:
+    if not key or len(key) < 6:
+        return False
+    pid, proc, cls = key[2], str(key[3]).lower(), str(key[5]).lower()
+    if pid and pid == MY_PID:
+        return True
+    if cls in CONSOLE_CLASSES:
+        return True
+    if proc and proc != "unknown":
+        return any(c in proc for c in CONSOLE_PROCESSES)
+    return False   # unknown name + not a console class → allow Edge
+
+# ============================================================
+# Text helpers
+# ============================================================
+
+def get_text_and_caret(focused):
+    try:
+        tp = focused.GetTextPattern()
+        if tp:
+            text = tp.DocumentRange.GetText(-1) or ""
+            caret = None
+            try:
+                sel = tp.GetSelection()
+                if sel:
+                    caret = sel[0].Start
+            except Exception:
+                pass
+            return text, caret, "TextPattern"
+    except Exception:
+        pass
+
+    try:
+        vp = focused.GetValuePattern()
+        if vp:
+            return (vp.Value or ""), None, "ValuePattern"
+    except Exception:
+        pass
+
+    try:
+        return (focused.Name or ""), None, "Name"
+    except Exception:
+        return "", None, "None"
+
+def find_change(old: str, new: str) -> Tuple[int, str, str]:
+    if old == new:
+        return 0, "", ""
+
+    i = 0
+    min_len = min(len(old), len(new))
+    while i < min_len and old[i] == new[i]:
+        i += 1
+
+    j = 0
+    while j < min_len - i and old[-(j + 1)] == new[-(j + 1)]:
+        j += 1
+
+    deleted  = old[i : len(old) - j]
+    inserted = new[i : len(new) - j]
+    return i, deleted, inserted
+
+def apply_change(state: ControlState, pos: int, deleted: str, inserted: str):
+    delta_len = len(inserted) - len(deleted)
+
+    if delta_len != 0:
+        for seg in state.list_A:
+            if seg.pos > pos:
+                seg.pos += delta_len
+
+    if inserted and not deleted:
+        state.list_A.append(Segment(pos=pos, text=inserted))
+        msg = f"[INSERT] pos={pos}  text={repr(inserted)}"
+        print(msg)
+        log_to_file(msg)
+    elif deleted and not inserted:
+        msg = f"[DELETE] pos={pos}  len={len(deleted)}  text={repr(deleted)}"
+        print(msg)
+        log_to_file(msg)
+    elif deleted and inserted:
+        state.list_A.append(Segment(pos=pos, text=inserted))
+        msg = f"[REPLACE] pos={pos}  del={repr(deleted)}  ins={repr(inserted)}"
+        print(msg)
+        log_to_file(msg)
+
+    # hard limit per control
+    if len(state.list_A) > MAX_LIST_A_SIZE:
+        state.list_A[:] = state.list_A[-MAX_LIST_A_SIZE // 2 :]
+
+# ============================================================
+# Core tracking
+# ============================================================
+
+def grab_and_track():
+    global current_key
+    try:
+        comtypes.CoInitialize()
+        focused = auto.GetFocusedControl()
+        if not focused:
+            return
+
+        key = get_control_key(focused)
+
+        # ===== NEVER track consoles =====
+        if is_console_process(key):
+            return
+
+        # create state if new control
+        if key not in control_states:
+            control_states[key] = ControlState(title=key[3] if len(key) > 3 else "")
+            print(f"[NEW CONTROL] {key[2]} | {key[3][:40]}")
+            log_to_file(f"[NEW CONTROL] {key}")
+
+        state = control_states[key]
+        current_key = key
+
+        current_text, caret, source = get_text_and_caret(focused)
+        if current_text is None:
+            return
+
+        if len(current_text) > MAX_TEXT_LEN:
+            print(f"[SKIP] text too large ({len(current_text)} chars)")
+            return
+
+        # first time for this control
+        if state.last_text == "":
+            if current_text:
+                state.last_text = current_text
+                print(f"[BASELINE] {key[2]}  len={len(current_text)}  source={source}")
+                log_to_file(f"[BASELINE] {key} len={len(current_text)}")
+            return
+
+        # only act when text really changed
+        if current_text == state.last_text:
+            return
+
+        pos, deleted, inserted = find_change(state.last_text, current_text)
+
+        # truncate huge deltas
+        if len(inserted) > MAX_SEGMENT_LEN:
+            inserted = inserted[:MAX_SEGMENT_LEN] + "…(truncated)"
+        if len(deleted) > MAX_SEGMENT_LEN:
+            deleted = deleted[:MAX_SEGMENT_LEN] + "…(truncated)"
+
+        if deleted or inserted:
+            apply_change(state, pos, deleted, inserted)
+
+        state.last_text = current_text
+
+    except Exception as e:
+        print(f"grab_and_track error: {e}")
+        traceback.print_exc()
+    finally:
+        try:
+            comtypes.CoUninitialize()
+        except Exception:
+            pass
+
+def dump_list_A():
+    global current_key
+
+    if current_key is None or current_key not in control_states:
+        print("No active control tracked.")
+        return
+
+    state = control_states[current_key]
+
+    current_text = ""
+    source = "N/A"
+    try:
+        comtypes.CoInitialize()
+        focused = auto.GetFocusedControl()
+        
+        
+        key = get_control_key(focused)
+
+        # ===== NEVER track consoles =====
+        if is_console_process(key):
+            #pass
+            return
+            
+            
+        if focused:
+            current_text, caret, source = get_text_and_caret(focused)
+    except Exception as e:
+        current_text = f"<error: {e}>"
+    finally:
+        try:
+            comtypes.CoUninitialize()
+        except Exception:
+            pass
+
+    print("\n" + "=" * 70)
+    print(f"Control : {current_key}")
+    print(f"Title   : {state.title}")
+    print("\n===== last_text (previous) =====")
+    #print(repr(state.last_text))
+    print("----- length:", len(state.last_text))
+
+    print("\n===== current_text (now) =====")
+    #print(repr(current_text))
+    print("----- length:", len(current_text), "  source:", source)
+
+    print("\n===== list_A (sorted by pos) =====")
+    sorted_list = sorted(state.list_A, key=lambda s: s.pos)
+    if not sorted_list:
+        print("  (empty)")
+    else:
+        for seg in sorted_list:
+            print(f"  pos={seg.pos:5d}  {repr(seg.text)}")
+    print("=" * 70 + "\n")
+
+    log_to_file("=== dump (Ctrl+Enter) ===")
+    log_to_file(f"Control: {current_key}")
+    #log_to_file(f"last_text  ({len(state.last_text)}): {repr(state.last_text)}")
+    #log_to_file(f"current_text ({len(current_text)}): {repr(current_text)}")
+    for seg in sorted_list:
+        log_to_file(f"  pos={seg.pos:5d}  {repr(seg.text)}")
+
+def log_to_file(text: str):
+    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    log_file = get_log_filepath()
+    try:
+        with open(log_file, 'a', encoding='utf-8') as f:
+            f.write(f"[{timestamp}] {text}\n")
+    except Exception as e:
+        print(f"Log error: {e}")
+
+# ============================================================
+# Keyboard hook
+# ============================================================
+
+LOWLEVELKEYBOARDPROC = ctypes.WINFUNCTYPE(
+    ctypes.c_int, ctypes.c_int, wintypes.WPARAM, wintypes.LPARAM
+)
+
+class KBDLLHOOKSTRUCT(ctypes.Structure):
+    _fields_ = [
+        ("vkCode", ctypes.c_uint),
+        ("scanCode", ctypes.c_uint),
+        ("flags", ctypes.c_uint),
+        ("time", ctypes.c_uint),
+        ("dwExtraInfo", ctypes.POINTER(ctypes.c_ulong))
+    ]
+
+CARET_MOVE_KEYS = {
+    win32con.VK_LEFT, win32con.VK_RIGHT, win32con.VK_UP, win32con.VK_DOWN,
+    win32con.VK_HOME, win32con.VK_END,
+    win32con.VK_PRIOR, win32con.VK_NEXT,
+    win32con.VK_BACK, win32con.VK_DELETE,
+    win32con.VK_SPACE, win32con.VK_RETURN,
+}
+for i in range(48, 58):          # 0-9
+    CARET_MOVE_KEYS.add(i)
+
+@LOWLEVELKEYBOARDPROC
+def low_level_keyboard_proc(nCode, wParam, lParam):
+    try:
+        if nCode == win32con.HC_ACTION and wParam == win32con.WM_KEYDOWN:
+            kb = ctypes.cast(lParam, ctypes.POINTER(KBDLLHOOKSTRUCT)).contents
+            vk = kb.vkCode
+
+            # Ctrl+Enter → dump current control
+            if vk == win32con.VK_RETURN and (user32.GetAsyncKeyState(win32con.VK_CONTROL) & 0x8000):
+                dump_list_A()
+                return user32.CallNextHookEx(None, nCode, wParam, ctypes.c_void_p(lParam))
+
+            if vk in CARET_MOVE_KEYS:
+                threading.Timer(0.15, grab_and_track).start()
+
+        return user32.CallNextHookEx(None, nCode, wParam, ctypes.c_void_p(lParam))
+    except BaseException:
+        return 0
+
+# ============================================================
+# Mouse hook
+# ============================================================
+
+WH_MOUSE_LL = 14
+WM_LBUTTONUP = 0x0202
+
+LOWLEVELMOUSEPROC = ctypes.WINFUNCTYPE(
+    ctypes.c_int, ctypes.c_int, wintypes.WPARAM, wintypes.LPARAM
+)
+
+class MSLLHOOKSTRUCT(ctypes.Structure):
+    _fields_ = [
+        ("pt", wintypes.POINT),
+        ("mouseData", wintypes.DWORD),
+        ("flags", wintypes.DWORD),
+        ("time", wintypes.DWORD),
+        ("dwExtraInfo", ctypes.POINTER(ctypes.c_ulong))
+    ]
+
+@LOWLEVELMOUSEPROC
+def low_level_mouse_proc(nCode, wParam, lParam):
+    try:
+        if nCode == win32con.HC_ACTION and wParam == WM_LBUTTONUP:
+            threading.Timer(0.12, grab_and_track).start()
+        return user32.CallNextHookEx(None, nCode, wParam, ctypes.c_void_p(lParam))
+    except BaseException:
+        return 0
+
+# ============================================================
+# Main
+# ============================================================
+
+if __name__ == "__main__":
+    ensure_single_instance()
+
+
+    if not ctypes.windll.shell32.IsUserAnAdmin():
+        print("Please run as Administrator!")
+        exit(1)
+
+    # optional: try to import psutil for better process name
+    try:
+        import psutil
+        print("psutil available – better process detection")
+    except ImportError:
+        print("psutil not installed – using limited process detection")
+        print("  (pip install psutil  recommended)")
+
+    kb_hook = None
+    mouse_hook = None
+    try:
+        print("Installing hooks...")
+
+        kb_hook = user32.SetWindowsHookExW(
+            win32con.WH_KEYBOARD_LL,
+            low_level_keyboard_proc,
+            None, 0
+        )
+        if not kb_hook:
+            raise ctypes.WinError()
+        threading.Thread(target=check_closed_windows, daemon=True).start()
+
+        print("Program running... Press Ctrl+C to exit.")
+        
+        
+        
+        #mouse_hook = user32.SetWindowsHookExW(
+            #WH_MOUSE_LL,
+            #low_level_mouse_proc,
+            #None, 0
+        #)
+        if not mouse_hook:
+            print("Warning: mouse hook failed, continuing with keyboard only")
+
+        print("Program running... Press Ctrl+C to exit.")
+        print(f"Logging to: {LOG_FILE}")
+        print("? Different apps / input boxes are tracked separately")
+        print("? cmd.exe / bash.exe / consoles are completely ignored")
+        print("? Mouse click or caret movement → update + delta")
+        print("? Ctrl+Enter → dump current control")
+
+        msg = wintypes.MSG()
+        while running:
+            has_msg = user32.PeekMessageW(ctypes.byref(msg), None, 0, 0, win32con.PM_REMOVE)
+            if has_msg:
+                if msg.message == win32con.WM_QUIT:
+                    break
+                user32.TranslateMessage(ctypes.byref(msg))
+                user32.DispatchMessageW(ctypes.byref(msg))
+            else:
+                time.sleep(0.01)
+
+    except KeyboardInterrupt:
+        print("\nCtrl+C received, shutting down...")
+    except Exception as e:
+        print(f"Fatal error: {e}")
+        traceback.print_exc()
+    finally:
+        running = False
+        if kb_hook:
+            user32.UnhookWindowsHookEx(kb_hook)
+        if mouse_hook:
+            user32.UnhookWindowsHookEx(mouse_hook)
+        print("Hooks removed.")
+        time.sleep(0.3)
+        try:
+            comtypes.CoUninitialize()
+        except Exception:
+            pass
+        print("Exit complete.")

@@ -1,0 +1,16 @@
+=== COMPOSER / CONTROL LIFETIME ENDED ===
+Timestamp : 2026-12-15 23:34:44
+Reason    : UIA element became unavailable (HRESULT=80040201)
+Control   : (6689428, 0, 18508, 'msedge.exe', 'New tab and 2 more pages - Profile 1 - Microsoft\u200b Edge', 'Chrome_WidgetWin_1', (42, 1577856, 4, 2466, 1, 7))
+Title     : New tab and 2 more pages - Profile 1 - Microsoft​ Edge
+Length    : 44
+=== TEXT ===
+￼
+￼
+￼
+Enter your search term
+￼
+￼
+￼
+Sign in
+￼

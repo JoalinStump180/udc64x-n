@@ -1,0 +1,447 @@
+# test.py
+# Windows focused-control text retrieval test:
+#   1. Scintilla (SCI_GETTEXT)
+#   2. Windows Edit (WM_GETTEXT)
+#   3. Windows RichEdit (EM_GETTEXTEX)
+#
+# "Scintilla-based editors" use the same SCI_* protocol; they are not
+# a fourth, separate API. The script detects the actual focused control.
+#
+# Requirements: Windows 10/11, Python. No third-party packages required.
+# Recommendation: use Python with the same bitness (32/64-bit) as the
+# target application. Run this script while the editor's text area is focused.
+
+import argparse
+import ctypes
+import os
+import platform
+import sys
+from ctypes import wintypes
+
+
+if os.name != "nt":
+    raise SystemExit("This test is Windows-only.")
+
+
+# ---------------------------------------------------------------------------
+# Win32 constants and declarations
+# ---------------------------------------------------------------------------
+
+PROCESS_VM_OPERATION = 0x0008
+PROCESS_VM_READ = 0x0010
+PROCESS_VM_WRITE = 0x0020
+PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+
+MEM_COMMIT = 0x1000
+MEM_RESERVE = 0x2000
+MEM_RELEASE = 0x8000
+PAGE_READWRITE = 0x04
+
+SMTO_ABORTIFHUNG = 0x0002
+SMTO_BLOCK = 0x0001
+
+WM_GETTEXT = 0x000D
+WM_GETTEXTLENGTH = 0x000E
+
+EM_GETTEXTEX = 0x045E
+
+# Scintilla messages
+SCI_GETLENGTH = 2006
+SCI_GETCODEPAGE = 2137
+SCI_GETTEXT = 2182
+
+# RichEdit GETTEXTEX flags
+GT_DEFAULT = 0
+GT_USECRLF = 1
+
+MAX_TEXT_BYTES = 64 * 1024 * 1024
+SEND_TIMEOUT_MS = 2500
+
+kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+user32 = ctypes.WinDLL("user32", use_last_error=True)
+
+kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+kernel32.OpenProcess.restype = wintypes.HANDLE
+
+kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+kernel32.CloseHandle.restype = wintypes.BOOL
+
+kernel32.VirtualAllocEx.argtypes = [
+    wintypes.HANDLE, ctypes.c_void_p, ctypes.c_size_t,
+    wintypes.DWORD, wintypes.DWORD
+]
+kernel32.VirtualAllocEx.restype = ctypes.c_void_p
+
+kernel32.VirtualFreeEx.argtypes = [
+    wintypes.HANDLE, ctypes.c_void_p, ctypes.c_size_t, wintypes.DWORD
+]
+kernel32.VirtualFreeEx.restype = wintypes.BOOL
+
+kernel32.ReadProcessMemory.argtypes = [
+    wintypes.HANDLE, ctypes.c_void_p, ctypes.c_void_p,
+    ctypes.c_size_t, ctypes.POINTER(ctypes.c_size_t)
+]
+kernel32.ReadProcessMemory.restype = wintypes.BOOL
+
+kernel32.WriteProcessMemory.argtypes = [
+    wintypes.HANDLE, ctypes.c_void_p, ctypes.c_void_p,
+    ctypes.c_size_t, ctypes.POINTER(ctypes.c_size_t)
+]
+kernel32.WriteProcessMemory.restype = wintypes.BOOL
+
+kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+
+user32.GetForegroundWindow.argtypes = []
+user32.GetForegroundWindow.restype = wintypes.HWND
+
+user32.GetWindowThreadProcessId.argtypes = [
+    wintypes.HWND, ctypes.POINTER(wintypes.DWORD)
+]
+user32.GetWindowThreadProcessId.restype = wintypes.DWORD
+
+user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+user32.GetClassNameW.restype = ctypes.c_int
+
+user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+user32.GetWindowTextW.restype = ctypes.c_int
+
+user32.SendMessageTimeoutW.argtypes = [
+    wintypes.HWND, wintypes.UINT, ctypes.c_size_t, ctypes.c_ssize_t,
+    wintypes.UINT, wintypes.UINT, ctypes.POINTER(ctypes.c_size_t)
+]
+user32.SendMessageTimeoutW.restype = ctypes.c_ssize_t
+
+
+class GUITHREADINFO(ctypes.Structure):
+    _fields_ = [
+        ("cbSize", wintypes.DWORD),
+        ("flags", wintypes.DWORD),
+        ("hwndActive", wintypes.HWND),
+        ("hwndFocus", wintypes.HWND),
+        ("hwndCapture", wintypes.HWND),
+        ("hwndMenuOwner", wintypes.HWND),
+        ("hwndMoveSize", wintypes.HWND),
+        ("hwndCaret", wintypes.HWND),
+        ("rcCaret", wintypes.RECT),
+    ]
+
+
+user32.GetGUIThreadInfo.argtypes = [wintypes.DWORD, ctypes.POINTER(GUITHREADINFO)]
+user32.GetGUIThreadInfo.restype = wintypes.BOOL
+
+
+class GETTEXTEX(ctypes.Structure):
+    _fields_ = [
+        ("cb", wintypes.DWORD),          # output buffer size in BYTES
+        ("flags", wintypes.DWORD),
+        ("codepage", wintypes.UINT),     # 1200 = UTF-16LE
+        ("lpDefaultChar", ctypes.c_void_p),
+        ("lpUsedDefChar", ctypes.c_void_p),
+    ]
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+def winerror(message):
+    err = ctypes.get_last_error()
+    return f"{message} (WinError {err}: {ctypes.FormatError(err).strip()})"
+
+
+def get_focused_hwnd():
+    """Return the focused child HWND, falling back to the foreground HWND."""
+    foreground = user32.GetForegroundWindow()
+    if not foreground:
+        raise RuntimeError("No foreground window.")
+
+    tid = user32.GetWindowThreadProcessId(foreground, None)
+    info = GUITHREADINFO()
+    info.cbSize = ctypes.sizeof(info)
+
+    if user32.GetGUIThreadInfo(tid, ctypes.byref(info)) and info.hwndFocus:
+        return info.hwndFocus
+
+    return foreground
+
+
+def get_class_name(hwnd):
+    buf = ctypes.create_unicode_buffer(256)
+    n = user32.GetClassNameW(hwnd, buf, len(buf))
+    return buf.value if n else ""
+
+
+def get_window_title(hwnd):
+    buf = ctypes.create_unicode_buffer(1024)
+    user32.GetWindowTextW(hwnd, buf, len(buf))
+    return buf.value
+
+
+def get_pid(hwnd):
+    pid = wintypes.DWORD()
+    user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+    return pid.value
+
+
+def send_message(hwnd, msg, wparam=0, lparam=0):
+    """Send a message with a timeout; return its LRESULT."""
+    result = ctypes.c_size_t()
+    ok = user32.SendMessageTimeoutW(
+        hwnd, msg, wparam, lparam,
+        SMTO_ABORTIFHUNG | SMTO_BLOCK,
+        SEND_TIMEOUT_MS,
+        ctypes.byref(result),
+    )
+    if not ok:
+        raise RuntimeError(
+            f"SendMessageTimeout failed for message 0x{msg:04X}; "
+            "the control may not support it or may be busy."
+        )
+    return result.value
+
+
+def open_target_process(pid):
+    access = (
+        PROCESS_VM_OPERATION | PROCESS_VM_READ | PROCESS_VM_WRITE
+        | PROCESS_QUERY_LIMITED_INFORMATION
+    )
+    handle = kernel32.OpenProcess(access, False, pid)
+    if not handle:
+        raise RuntimeError(winerror(f"OpenProcess failed for PID {pid}"))
+    return handle
+
+
+class RemoteMemory:
+    """Small RAII-style wrapper for memory allocated in the target process."""
+
+    def __init__(self, process, size):
+        if size <= 0 or size > MAX_TEXT_BYTES + 1024 * 1024:
+            raise ValueError(f"Refusing unreasonable remote allocation: {size}")
+        self.process = process
+        self.size = size
+        self.address = kernel32.VirtualAllocEx(
+            process, None, size, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE
+        )
+        if not self.address:
+            raise RuntimeError(winerror(f"VirtualAllocEx({size}) failed"))
+
+    def write(self, data):
+        if len(data) > self.size:
+            raise ValueError("Remote write exceeds allocation.")
+        src = ctypes.create_string_buffer(data, len(data))
+        written = ctypes.c_size_t()
+        ok = kernel32.WriteProcessMemory(
+            self.process, self.address, src, len(data), ctypes.byref(written)
+        )
+        if not ok or written.value != len(data):
+            raise RuntimeError(winerror("WriteProcessMemory failed"))
+
+    def read(self, size=None):
+        if size is None:
+            size = self.size
+        if size > self.size:
+            raise ValueError("Remote read exceeds allocation.")
+        dst = ctypes.create_string_buffer(size)
+        read = ctypes.c_size_t()
+        ok = kernel32.ReadProcessMemory(
+            self.process, self.address, dst, size, ctypes.byref(read)
+        )
+        if not ok:
+            raise RuntimeError(winerror("ReadProcessMemory failed"))
+        return dst.raw[:read.value]
+
+    def close(self):
+        if self.address:
+            kernel32.VirtualFreeEx(self.process, self.address, 0, MEM_RELEASE)
+            self.address = None
+
+
+def decode_scintilla(data, codepage):
+    # SCI_GETTEXT returns bytes in the document's Scintilla code page.
+    if codepage == 65001:
+        encoding = "utf-8"
+    elif codepage == 0:
+        encoding = f"cp{kernel32.GetACP()}"
+    else:
+        encoding = f"cp{codepage}"
+    try:
+        return data.decode(encoding, errors="replace"), encoding
+    except LookupError:
+        return data.decode("utf-8", errors="replace"), "utf-8 (fallback)"
+
+
+# ---------------------------------------------------------------------------
+# Retrieval methods
+# ---------------------------------------------------------------------------
+
+def fetch_scintilla(hwnd, process):
+    length = send_message(hwnd, SCI_GETLENGTH)
+    codepage = send_message(hwnd, SCI_GETCODEPAGE)
+
+    if length > MAX_TEXT_BYTES - 1:
+        raise RuntimeError(f"Scintilla document too large: {length} bytes")
+
+    remote = RemoteMemory(process, length + 1)
+    try:
+        # SCI_GETTEXT: wParam = output buffer capacity in bytes,
+        #              lParam = pointer to output buffer in target process.
+        send_message(hwnd, SCI_GETTEXT, length + 1, remote.address)
+        raw = remote.read(length + 1)
+    finally:
+        remote.close()
+
+    raw = raw.split(b"\x00", 1)[0]
+    text, encoding = decode_scintilla(raw, codepage)
+    return text, f"SCI_GETTEXT (code page {codepage}; decoded as {encoding})"
+
+
+def fetch_win32_edit(hwnd, process):
+    length = send_message(hwnd, WM_GETTEXTLENGTH)
+    # WM_GETTEXT uses UTF-16 characters with SendMessageW.
+    capacity_chars = min(max(length + 1, 2), MAX_TEXT_BYTES // 2)
+    remote = RemoteMemory(process, capacity_chars * 2)
+    try:
+        copied = send_message(hwnd, WM_GETTEXT, capacity_chars, remote.address)
+        raw = remote.read(capacity_chars * 2)
+    finally:
+        remote.close()
+
+    # copied is the number of UTF-16 code units, excluding the terminator.
+    raw = raw[:copied * 2]
+    return raw.decode("utf-16-le", errors="replace"), "WM_GETTEXT"
+
+
+def fetch_richedit(hwnd, process):
+    length = send_message(hwnd, WM_GETTEXTLENGTH)
+    # A UTF-16 code unit takes two bytes; include the terminating NUL.
+    capacity_bytes = min(max((length + 1) * 2, 4), MAX_TEXT_BYTES)
+    text_mem = RemoteMemory(process, capacity_bytes)
+    struct_mem = RemoteMemory(process, ctypes.sizeof(GETTEXTEX))
+
+    try:
+        gt = GETTEXTEX()
+        gt.cb = capacity_bytes
+        gt.flags = GT_USECRLF
+        gt.codepage = 1200  # UTF-16LE
+        gt.lpDefaultChar = None
+        gt.lpUsedDefChar = None
+
+        local_struct = ctypes.create_string_buffer(ctypes.string_at(
+            ctypes.byref(gt), ctypes.sizeof(gt)
+        ))
+        written = ctypes.c_size_t()
+        ok = kernel32.WriteProcessMemory(
+            process, struct_mem.address, local_struct, ctypes.sizeof(gt),
+            ctypes.byref(written)
+        )
+        if not ok or written.value != ctypes.sizeof(gt):
+            raise RuntimeError(winerror("Writing GETTEXTEX structure failed"))
+
+        # EM_GETTEXTEX: wParam = pointer to GETTEXTEX in target process;
+        #               lParam = output buffer pointer in target process.
+        copied = send_message(
+            hwnd, EM_GETTEXTEX, struct_mem.address, text_mem.address
+        )
+        raw = text_mem.read(capacity_bytes)
+    finally:
+        struct_mem.close()
+        text_mem.close()
+
+    # EM_GETTEXTEX returns the number of characters copied, excluding NUL.
+    raw = raw[:copied * 2]
+    return raw.decode("utf-16-le", errors="replace"), "EM_GETTEXTEX (UTF-16)"
+
+
+def classify_control(class_name):
+    c = class_name.lower()
+
+    # Scintilla and Scintilla-derived controls use the same SCI_* protocol.
+    if c == "scintilla" or c.startswith("scintilla"):
+        return "scintilla"
+
+    # Common standard RichEdit window classes.
+    if "richedit" in c or c.startswith("riched"):
+        return "richedit"
+
+    if c == "edit":
+        return "edit"
+
+    return "unknown"
+
+
+def fetch_text(hwnd):
+    class_name = get_class_name(hwnd)
+    pid = get_pid(hwnd)
+    kind = classify_control(class_name)
+
+    print(f"HWND       : 0x{int(hwnd):X}")
+    print(f"PID        : {pid}")
+    print(f"Class      : {class_name!r}")
+    print(f"Window text: {get_window_title(hwnd)!r}")
+    print(f"Detected   : {kind}")
+
+    if kind == "unknown":
+        raise RuntimeError(
+            "This control is not recognized as Scintilla, Edit, or RichEdit. "
+            "No generic message was guessed. UI Automation or an application "
+            "specific adapter may be needed."
+        )
+
+    process = open_target_process(pid)
+    try:
+        if kind == "scintilla":
+            return fetch_scintilla(hwnd, process)
+        if kind == "richedit":
+            return fetch_richedit(hwnd, process)
+        return fetch_win32_edit(hwnd, process)
+    finally:
+        kernel32.CloseHandle(process)
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Fetch text from the currently focused Windows editor control."
+    )
+    parser.add_argument(
+        "--hwnd", type=lambda s: int(s, 0),
+        help="Optional target control HWND (decimal or 0x-prefixed hex)."
+    )
+    parser.add_argument(
+        "--out", default="fetched_text.txt",
+        help="Output UTF-8 text file (default: fetched_text.txt)."
+    )
+    args = parser.parse_args()
+
+    hwnd = args.hwnd or get_focused_hwnd()
+
+    print("=== Focused-control text retrieval test ===")
+    print(f"Python      : {platform.python_version()}")
+    print(f"Python bits : {ctypes.sizeof(ctypes.c_void_p) * 8}")
+    print()
+
+    try:
+        text, method = fetch_text(hwnd)
+    except Exception as exc:
+        print(f"\nFETCH FAILED: {type(exc).__name__}: {exc}")
+        print(
+            "\nDiagnostic note: cross-process message retrieval requires "
+            "suitable process permissions and compatible process/Python "
+            "bitness. Elevated target applications may require running this "
+            "script elevated too."
+        )
+        raise SystemExit(1)
+
+    with open(args.out, "w", encoding="utf-8", newline="") as f:
+        f.write(text)
+
+    print(f"\nMethod     : {method}")
+    print(f"Characters : {len(text)}")
+    print(f"Lines      : {len(text.splitlines())}")
+    print(f"Output     : {os.path.abspath(args.out)}")
+    print("\n=== First 500 characters ===")
+    print(text[:500])
+    print("\n=== End of test ===")
+
+
+if __name__ == "__main__":
+    main()

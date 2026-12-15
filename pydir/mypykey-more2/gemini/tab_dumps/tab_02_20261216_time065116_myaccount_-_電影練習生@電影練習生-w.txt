@@ -1,0 +1,513 @@
+Tab Index: 2
+HWND: 0x2751172
+Title: 20261216 time065116 myaccount - 電影練習生@電影練習生-w5w ----他懦弱了半輩子，黑化後卻把職業殺手玩弄於股掌，一口氣看完美劇懸疑天花板《冰雪暴》第一季[20261216] https://www.youtube.com/watch?v=HZc_wGdXA6U&t=3079s and 2 more pages - Profile 1 - Microsoft​ Edge
+Nodes visited: 744
+Truncated: False
+Elapsed: 2.21s
+
+[PaneControl] 20261216 time065116 myaccount - 電影練習生@電影練習生-w5w ----他懦弱了半輩子，黑化後卻把職業殺手玩弄於股掌，一口氣看完美劇懸疑天花板《冰雪暴》第一季[20261216] https://www.youtube.com/watch?v=HZc_wGdXA6U&t=3079s - Audio playing - Microsoft Edge - Profile 1
+[TextControl] Untitled - Profile 1 - Microsoft​ Edge
+Untitled - Profile 1 - Microsoft​ Edge
+[ButtonControl] Minimize
+[ButtonControl] Maximize
+[ButtonControl] Restore
+[ButtonControl] Close
+[ButtonControl] Workspaces
+[TabControl] Tab bar
+[ButtonControl] Tab actions menu
+[TabItemControl] hol - ---- Baidu Netdisk Clipboard Issues - Google Gemini https://gemini.google.com/app/e54c9f928e84c627?todaydate=20260625$$&3rdsite=1 - Pinned
+[ButtonControl] Mute tab
+[ButtonControl] Collaborator profile photo
+[ButtonControl] Close tab
+[TabItemControl] New tab - Pinned
+[TabItemControl] 20261216 time065116 myaccount - 電影練習生@電影練習生-w5w ----他懦弱了半輩子，黑化後卻把職業殺手玩弄於股掌，一口氣看完美劇懸疑天花板《冰雪暴》第一季[20261216] https://www.youtube.com/watch?v=HZc_wGdXA6U&t=3079s - Audio playing
+[ButtonControl] New Tab
+[ButtonControl] Group related tabs
+[TextControl] Organize tabs?
+Organize tabs?
+[ButtonControl] Dismiss suggestion
+[ButtonControl] Search tabs
+[ToolBarControl] App bar
+[ButtonControl] Back
+[ButtonControl] Forward
+[ButtonControl] Refresh
+[ButtonControl] Home
+[ButtonControl] Not secure
+[EditControl] https://www.youtube.com/watch?v=HZc_wGdXA6U&t=3079s
+https://www.youtube.com/watch?v=HZc_wGdXA6U&t=3079s
+Address and search bar
+[ButtonControl] Open left links to the right
+[ImageControl] Search icon
+[ButtonControl] Summarize
+[ButtonControl] Discount found
+[ButtonControl] Save address?
+[ButtonControl] Manage your passwords
+[ButtonControl] Open in app
+[ButtonControl] App available. Install
+[TextControl] Install Kimi app
+[ButtonControl] Find
+[ButtonControl] Show translate options
+[ButtonControl] Zoom: 90%
+[ButtonControl] This page is allowed to view files
+[ButtonControl] Offer available
+[ButtonControl] Save card
+[ButtonControl] View your virtual card number
+[ButtonControl] Add virtual card
+[ButtonControl] Enable mandatory re-authentication
+[ButtonControl] Shopping in Microsoft Edge
+[ButtonControl] Learn more about Microsoft Edge
+[ButtonControl] Read aloud this page (Ctrl+Shift+U)
+[ButtonControl] Enhance video
+[ButtonControl] Enter Immersive Reader (F9)
+[ButtonControl] Update automatic profile switching preferences for this site
+[ButtonControl] Split screen
+[ButtonControl] Compose inline
+[ButtonControl] Buy now pay later
+[ButtonControl] More actions
+[ButtonControl] Add this page to favorites (Ctrl+D)
+[ButtonControl] Clear input
+[ButtonControl] Event Explorer Settings
+Has access to this site
+Contains a sidebar experience
+[ButtonControl] AI Chat Ask Logger
+Has access to this site
+[ButtonControl] Open Math Note
+[ButtonControl] Visit URL Logger
+Has access to this site
+[ButtonControl] Tampermonkey, 15
+Has access to this site
+[ButtonControl] uBlock Origin (25), 25
+Has access to this site
+[ButtonControl] Extensions
+[ButtonControl] Display on another screen
+[ButtonControl] Favorites
+[ButtonControl] Collections
+[ButtonControl] History
+[ButtonControl] Downloads
+[ButtonControl] Browser essentials
+[ButtonControl] Drop
+[ButtonControl] Apps
+[ButtonControl] Reload tab in Internet Explorer mode
+[ButtonControl] Screenshot
+[GroupControl] Workspace collaborators
+[ButtonControl] Send feedback
+[ButtonControl] Profile 1 Profile, Please sign in
+[ButtonControl] Settings and more (Alt+F). An update is available.
+[ButtonControl] Copilot (Ctrl+Shift+.)
+[ToolBarControl] Favorites bar
+[ButtonControl] Unnamed folder
+[SeparatorControl] Separator
+[ButtonControl] Managed favoritesManaged by your organization
+[ToolBarControl] Saved Tab Groups
+[ButtonControl] Tab groups
+[ButtonControl] Import favorites
+[ButtonControl] myaccount - ---- cocotb-1 - Gemini Notebook
+[ButtonControl] hol - qdma xdma Intel PCIe GbE Controllers Developer Manual - Gemini Notebook
+[ButtonControl] gmail0
+[ButtonControl] Grok
+[ButtonControl] Gemini
+[ButtonControl] Google
+[ButtonControl] the KJV
+[ButtonControl] lp
+[ButtonControl] simdrop
+[ButtonControl] lfe
+[ButtonControl] Chat.openai.com
+[ButtonControl] com
+[ButtonControl] chat3
+[ButtonControl] ee
+[ButtonControl] YouTube
+[ButtonControl] achat-2
+[ButtonControl] Menu containing hidden favorites
+[ButtonControl] Other favorites
+[TextControl] For quick access, place your favorites here on the favorites bar. Looking for your favorites?
+For quick access, place your favorites here on the favorites bar. Looking for your favorites?
+[HyperlinkControl] Check your profiles
+[GroupControl] Infobar Container
+[PaneControl] Chrome Legacy Window
+[DocumentControl] ￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+JP
+跳过导航
+￼
+￼
+Search
+通过语音搜索内容
+tooltip
+创建
+￼
+￼
+￼
+￼
+tooltip
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+播放滑块
+￼
+￼
+￼
+音量
+50:59 / 1:08:17
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+他懦弱了半輩子，黑化後卻把職業殺手玩弄於股掌，一口氣看完美劇懸疑天花板《冰雪暴》第一季
+￼
+￼
+電影練習生
+4.95万位订阅者
+￼
+￼
+￼
+￼
+1143
+不喜欢此视频
+分享
+保存到播放列表
+感谢
+其他操作
+￼
+￼
+12万次观看  2个月前  #美剧推荐 #高分美剧 #悬疑反转
+tooltip
+￼
+#美剧推荐 #高分美剧 #悬疑反转 
+更多
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+全部
+来自電影練習生
+已观看
+￼
+￼
+￼
+知られざるアイドルの裏の顔
+クール、小悪魔、それともヤンデレ？あなただけの理想の彼女を見つけよう
+赞助商广告
+·
+DMM GAMES
+我的广告中心
+一口氣看爽高分英劇《貼身保鑣》，燒腦、懸疑、反轉，全員智商在線！堪稱現代版“權遊”
+電影練習生
+84万
+6个月前
+其他操作
+从变态杀手马尔沃到500岁饼干杀手，每季都杀疯了！这才是犯罪神剧真正的天花板！一口气看完《冰血暴》全五季
+剧天下
+8.7万
+3个月前
+其他操作
+為什麼「沒爆雷」不代表「沒代價」？從41萬億房產縮水揭秘普通家庭通過四種渠道補貼政府壞賬和金融債務 | 居民資產負債普通家庭通過四種渠道補貼政府壞賬和金融債務 | 居民資產負…表損失與實質衰退
+Monnplanet
+207
+12小时前
+其他操作
+2026年12月11-14日网络言论选和要闻热点（上）--反抗者和镇压者差别不大
+刘仲敬之声
+876
+8小时前
+其他操作
+凶险的台湾民主化：台湾顶着族群矛盾、军头郝柏村和民粹三大危机完成民主化，这一切要从连滚带爬的蒋孝武说起
+真诚疑惑
+878
+4小时前
+其他操作
+當老實人被欺負，那就露出獠牙，咬碎這個世界的喉嚨！《無名弒》
+二爷电影
+1.6万
+2周前
+其他操作
+20岁中国留学生在东京马喰町站制造恶性事件，只为见他妈妈一面（20261204第468期）
+阿傑在路上
+27
+11天前
+其他操作
+为什么年轻人不生孩子，30年前的电影早就精准预言，太炸裂了！ #电影 #电影解说 #影视 #影视解说 #剧情
+暴牙講電影
+1088
+4天前
+其他操作
+￼
+展开
+￼
+评评…论
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+有中断问题？
+￼
+有中断问题？ 
+Held Ask TS (0) [drag]
+Waiting for first visible bubble...
+pointer watch [pause: (none)]
++
+https://www.youtube.com/watch?v=HZc_wGdXA6U&t=3079s
+20261216 time065116 myaccount - 電影練習生@電影練習生-w5w ----他懦弱了半輩子，黑化後卻把職業殺手玩弄於股掌，一口氣看完美劇懸疑天花板《冰雪暴》第一季[20261216] https://www.youtube.com/watch?v=HZc_wGdXA6U&t=3079s
+[ButtonControl] 导视
+[HyperlinkControl] https://www.youtube.com/
+YouTube 首页
+[TextControl] JP
+JP
+[ButtonControl] 跳过导航
+[TextControl] 跳过导航
+跳过导航
+[ComboBoxControl] 搜索
+[ButtonControl] Search
+[ButtonControl] 通过语音搜索内容
+[ToolTipControl] tooltip
+[ButtonControl] 创建
+[TextControl] 创建
+创建
+[ButtonControl] 通知
+[ButtonControl] 账号菜单
+[ImageControl] 头像图片
+[GroupControl] YouTube 视频播放器
+[GroupControl] Unable to play media.
+[SliderControl] 50 分钟 59 秒/1 小时 8 分钟 17 秒
+播放滑块
+[ButtonControl] 暂停 (k)
+[ButtonControl] 静音 (m)
+[SliderControl] 55% 音量
+音量
+[ButtonControl] 50 分钟 59 秒/1 小时 8 分钟 17 秒
+[TextControl] 50:59
+50:59
+[TextControl] / 
+ /
+[TextControl] 1:08:17
+1:08:17
+[ButtonControl] 无法显示字幕
+[ButtonControl] 设置
+[ButtonControl] 影院模式 (t)
+[ButtonControl] 全屏 (f)
+[TextControl] 他懦弱了半輩子，黑化後卻把職業殺手玩弄於股掌，一口氣看完美劇懸疑天花板《冰雪暴》第一季
+[TextControl] 他懦弱了半輩子，黑化後卻把職業殺手玩弄於股掌，一口氣看完美劇懸疑天花板《冰雪暴》第一季
+他懦弱了半輩子，黑化後卻把職業殺手玩弄於股掌，一口氣看完美劇懸疑天花板《冰雪暴》第一季
+[HyperlinkControl] https://www.youtube.com/@%E9%9B%BB%E5%BD%B1%E7%B7%B4%E7%BF%92%E7%94%9F-w5w
+電影練習生
+[ImageControl] 電影練習生
+[TextControl] 電影練習生
+電影練習生
+[GroupControl] 4.95万位订阅者
+[TextControl] 4.95万位订阅者
+4.95万位订阅者
+[ButtonControl] 当前设置为接收个性化通知。点按即可更改“電影練習生”频道的通知设置
+[ButtonControl] 与另外 1,143 人一起顶此视频
+[TextControl] 1143
+1143
+[ButtonControl] 不喜欢此视频
+[ButtonControl] 分享
+[ButtonControl] 保存到播放列表
+[ButtonControl] 感谢
+[ButtonControl] 其他操作
+[TextControl] 12万次观看
+12万次观看
+[TextControl] 2个月前
+2个月前
+[HyperlinkControl] https://www.youtube.com/hashtag/%E7%BE%8E%E5%89%A7%E6%8E%A8%E8%8D%90
+#美剧推荐
+[TextControl] #美剧推荐
+#美剧推荐
+[HyperlinkControl] https://www.youtube.com/hashtag/%E9%AB%98%E5%88%86%E7%BE%8E%E5%89%A7
+#高分美剧
+[TextControl] #高分美剧
+#高分美剧
+[HyperlinkControl] https://www.youtube.com/hashtag/%E6%82%AC%E7%96%91%E5%8F%8D%E8%BD%AC
+#悬疑反转
+[TextControl] #悬疑反转
+#悬疑反转
+[ButtonControl] 更多
+[TextControl] 更多
+更多
+[TabItemControl] 全部
+[TextControl] 全部
+全部
+[TabItemControl] 来自電影練習生
+[TextControl] 来自電影練習生
+来自電影練習生
+[TabItemControl] 已观看
+[TextControl] 已观看
+已观看
+[HyperlinkControl] https://www.googleadservices.com/pagead/aclk?sa=L&ai=COIe5tsQha_MygcH50g-S1OGZDIzFodqLAdyfzdu2FrSQHxABIABgievFhPQTggEXY2EtcHViLTYyMTk4MTE3NDcwNDkzNzGgAbXnqtM9qQJnJItUtYs6PqgDBMgDCqoEmQNP0A1uIWG33hHQRXHFtru0ywDzT-qHObdnaQGkQbVFgRZhLH3Z1cfx7E7oUvoMXb_kkvWZkOj_3998SWuWljh5ZW270UDl4--wpWWWSH9Ix1f-DvNUlUjsZ2Rf5kUXZngnxqcNdWBrS7tNR77niujXYPhvJW5wQHR0nDFVSD0oXuk48i9FJ1noP4s1rE-jHLNEs0bauAMcGe6IVHR1fo2mFECkS9vUm-b3QtUi-wVa3ySMsRmGR54XWteoxJ5NCzviiwu5PWDo2YsWHqvp53o-4OZUOww0fKA-hmxXvlTMROzgzuOBxAF-6WwRbADGArWzm1wXSC-g-GQX9znkpHz5Noh-kB9aJR99ODpGOHg4734RJtbe7DFcxhjzXFrK4CUICYjC5N_VHl8JbXasw-UDUSNcxQFcRx60NwgOxwFVvA2J-kqrYC_oLbY0lQGsQDnkYJbpzw6xduRDuGjwB9iNWWI_3Lo6ksWCvRs6StBz0WRvNb7PxcUnT9DwDzC1VYZi63eCE6Yip1n3I0RdZjzmW2N0zraM-JrViAWqkMXHWZIFCggTaAJ49bjvthigBqQBgAe1n_uyGIgHAZAHAqgHpc-xAqgH552xAqgH6J2xAqgHg_axAqgHqNIbqAex3BuoB7CbsQKoB_2ysQKoB8jPsQKoB8nPsQKoB_zVsQKoB_vVsQKoB4zWsQKoB4vWsQKoB5risQKoB5visQKoB57qsQKoB5_qsQKoB_jrsQKoB7zqsQKoB-_xsQKoB_yvsQKoB77ZsQKoB7_ZsQKoB7ehsQKoB9WpsQKoB-fasQKoB961sQKoB-qxsQKoB763sQKoB5m1sQKoB4XBsQKoB-ulsQKoB8qpsQLSCDoIABACGFoyCYCAgICAgICABDoVj9CAgICABIDAgICAgICAAqqAgJgESNmg0jVQFFiI2siewNaYA2AB8ggfY2EteXQtaG9zdC1wdWItODA0NTcxNjI1ODk2ODg2N5oJIGh0dHBzOi8vcmN2Lml4ZC5kbW0uY29tL2FwaS9zdXJssQmMQHhJKaarIsgJAJgLAaEL9HncgdWt21G6C1gIARAFGBYgCCgBMBpAAUgAWE5gAGgAcAGIAQCYAQGiASYKGyAD2rgEFTITOhEKDygwSLrF6JyBApgZAbggAdABAagCBcACAtgBAYACAYgCBroDBXZpdHBl0AsSogwIKgYKBKf5sQLSDAIQAdoMJQoKEKCX4Le_m4fsNRICAQMaDRiqkMXHWSDc_Y289AVAAUoCEB-aDQESqg0CSlDIDQHSDZcBaHR0cHM6Ly9yY3YuaXhkLmRtbS5jb20vYXBpL3N1cmw_cmVkaXJlY3Rpb25fdXJsPWh0dHBzOi8vYWQuZ2FtZXMuZG1tLmNvbS90b2t5b19tZF9jMDIvaW5kZXguaHRtbCZ1cmlkPTNDZ0JUNFV2JmdhZF9zb3VyY2U9MiZnYWRfY2FtcGFpZ25pZD0yNDA0MDc4NTk2MrAOlbfMnxm4E____________wGwFAHAFYGAgEDQFQHYFQGYFgHiFgIIAYAXAYoXEggDGAEgASgBMAE4AUABYAJoAaAXAakX4lO_uMi9jG26FwYoADAAOAHQGAHwGAHCGQIIAQ&ase=2&gclid=CjwKCAiA54PZBhAqEiwAqaOYd1HRMB8czN_kyFqdeCFp7zB5GiFmFkyRYM7g_R29jwkjU0Azh-uDTRoCgaEQAvD_BwE&num=1&cid=CAESpAHg9lbpvE9jatDqHk2v_c4iLdKSh2oKewJp9fOx4IAwEy3aoYkkSfVndN6I8lGZrzfKx8xIewSROsp8ccd9Da65ErPtoiw5NDbBM-bPA0vKQSMTjY90_CW8UGUvd04DgkRP_fzVQ4j88jJ1v1hu3K9hPYP9xFNLuYc0h1O26c8y5Ss3fDSlwrSRV9KxxZVmOBiDNZ-WeCAbREsA4cpxMzy7dfp9Tw&sig=AOD64_1D65RKDRVpiyzatGdqbS8QMwdRBA&ms=%5BCLICK_MS%5D&nb=0&nx=%5BNX%5D&ny=%5BNY%5D&dim=%5BDIM%5D
+知られざるアイドルの裏の顔
+[TextControl] 知られざるアイドルの裏の顔
+知られざるアイドルの裏の顔
+[HyperlinkControl] https://www.googleadservices.com/pagead/aclk?sa=L&ai=COIe5tsQha_MygcH50g-S1OGZDIzFodqLAdyfzdu2FrSQHxABIABgievFhPQTggEXY2EtcHViLTYyMTk4MTE3NDcwNDkzNzGgAbXnqtM9qQJnJItUtYs6PqgDBMgDCqoEmQNP0A1uIWG33hHQRXHFtru0ywDzT-qHObdnaQGkQbVFgRZhLH3Z1cfx7E7oUvoMXb_kkvWZkOj_3998SWuWljh5ZW270UDl4--wpWWWSH9Ix1f-DvNUlUjsZ2Rf5kUXZngnxqcNdWBrS7tNR77niujXYPhvJW5wQHR0nDFVSD0oXuk48i9FJ1noP4s1rE-jHLNEs0bauAMcGe6IVHR1fo2mFECkS9vUm-b3QtUi-wVa3ySMsRmGR54XWteoxJ5NCzviiwu5PWDo2YsWHqvp53o-4OZUOww0fKA-hmxXvlTMROzgzuOBxAF-6WwRbADGArWzm1wXSC-g-GQX9znkpHz5Noh-kB9aJR99ODpGOHg4734RJtbe7DFcxhjzXFrK4CUICYjC5N_VHl8JbXasw-UDUSNcxQFcRx60NwgOxwFVvA2J-kqrYC_oLbY0lQGsQDnkYJbpzw6xduRDuGjwB9iNWWI_3Lo6ksWCvRs6StBz0WRvNb7PxcUnT9DwDzC1VYZi63eCE6Yip1n3I0RdZjzmW2N0zraM-JrViAWqkMXHWZIFCggTaAJ49bjvthigBqQBgAe1n_uyGIgHAZAHAqgHpc-xAqgH552xAqgH6J2xAqgHg_axAqgHqNIbqAex3BuoB7CbsQKoB_2ysQKoB8jPsQKoB8nPsQKoB_zVsQKoB_vVsQKoB4zWsQKoB4vWsQKoB5risQKoB5visQKoB57qsQKoB5_qsQKoB_jrsQKoB7zqsQKoB-_xsQKoB_yvsQKoB77ZsQKoB7_ZsQKoB7ehsQKoB9WpsQKoB-fasQKoB961sQKoB-qxsQKoB763sQKoB5m1sQKoB4XBsQKoB-ulsQKoB8qpsQLSCDoIABACGFoyCYCAgICAgICABDoVj9CAgICABIDAgICAgICAAqqAgJgESNmg0jVQFFiI2siewNaYA2AB8ggfY2EteXQtaG9zdC1wdWItODA0NTcxNjI1ODk2ODg2N5oJIGh0dHBzOi8vcmN2Lml4ZC5kbW0uY29tL2FwaS9zdXJssQmMQHhJKaarIsgJAJgLAaEL9HncgdWt21G6C1gIARAFGBYgCCgBMBpAAUgAWE5gAGgAcAGIAQCYAQGiASYKGyAD2rgEFTITOhEKDygwSLrF6JyBApgZAbggAdABAagCBcACAtgBAYACAYgCBroDBXZpdHBl0AsSogwIKgYKBKf5sQLSDAIQAdoMJQoKEKCX4Le_m4fsNRICAQMaDRiqkMXHWSDc_Y289AVAAUoCEB-aDQESqg0CSlDIDQHSDZcBaHR0cHM6Ly9yY3YuaXhkLmRtbS5jb20vYXBpL3N1cmw_cmVkaXJlY3Rpb25fdXJsPWh0dHBzOi8vYWQuZ2FtZXMuZG1tLmNvbS90b2t5b19tZF9jMDIvaW5kZXguaHRtbCZ1cmlkPTNDZ0JUNFV2JmdhZF9zb3VyY2U9MiZnYWRfY2FtcGFpZ25pZD0yNDA0MDc4NTk2MrAOlbfMnxm4E____________wGwFAHAFYGAgEDQFQHYFQGYFgHiFgIIAYAXAYoXEggDGAEgASgBMAE4AUABYAJoAaAXAakX4lO_uMi9jG26FwYoADAAOAHQGAHwGAHCGQIIAQ&ase=2&gclid=CjwKCAiA54PZBhAqEiwAqaOYd1HRMB8czN_kyFqdeCFp7zB5GiFmFkyRYM7g_R29jwkjU0Azh-uDTRoCgaEQAvD_BwE&num=1&cid=CAESpAHg9lbpvE9jatDqHk2v_c4iLdKSh2oKewJp9fOx4IAwEy3aoYkkSfVndN6I8lGZrzfKx8xIewSROsp8ccd9Da65ErPtoiw5NDbBM-bPA0vKQSMTjY90_CW8UGUvd04DgkRP_fzVQ4j88jJ1v1hu3K9hPYP9xFNLuYc0h1O26c8y5Ss3fDSlwrSRV9KxxZVmOBiDNZ-WeCAbREsA4cpxMzy7dfp9Tw&sig=AOD64_1D65RKDRVpiyzatGdqbS8QMwdRBA&ms=%5BCLICK_MS%5D&nb=7&nx=%5BNX%5D&ny=%5BNY%5D&dim=%5BDIM%5D
+クール、小悪魔、それともヤンデレ？あなただけの理想の彼女を見つけよう
+[TextControl] クール、小悪魔、それともヤンデレ？あなただけの理想の彼女を見つけよう
+クール、小悪魔、それともヤンデレ？あなただけの理想の彼女を見つけよう
+[TextControl] 赞助商广告
+赞助商广告
+[TextControl] ·
+·
+[TextControl] DMM GAMES
+DMM GAMES
+[ButtonControl] 我的广告中心
+[TextControl] 一口氣看爽高分英劇《貼身保鑣》，燒腦、懸疑、反轉，全員智商在線！堪稱現代版“權遊” 1小时38分钟
+[HyperlinkControl] https://www.youtube.com/watch?v=G7zRwWNa8Xg
+一口氣看爽高分英劇《貼身保鑣》，燒腦、懸疑、反轉，全員智商在線！堪稱現代版“權遊” 1小时38分钟
+[TextControl] 一口氣看爽高分英劇《貼身保鑣》，燒腦、懸疑、反轉，全員智商在線！堪稱現代版“權遊”
+一口氣看爽高分英劇《貼身保鑣》，燒腦、懸疑、反轉，全員智商在線！堪稱現代版“權遊”
+[GroupControl] 84万次观看
+[TextControl] 84万
+84万
+[GroupControl] 6个月前
+[TextControl] 6个月前
+6个月前
+[TextControl] 从变态杀手马尔沃到500岁饼干杀手，每季都杀疯了！这才是犯罪神剧真正的天花板！一口气看完《冰血暴》全五季 3小时53分钟
+[HyperlinkControl] https://www.youtube.com/watch?v=Zbah-pZIk10
+从变态杀手马尔沃到500岁饼干杀手，每季都杀疯了！这才是犯罪神剧真正的天花板！一口气看完《冰血暴》全五季 3小时53分钟
+[TextControl] 从变态杀手马尔沃到500岁饼干杀手，每季都杀疯了！这才是犯罪神剧真正的天花板！一口气看完《冰血暴》全五季
+从变态杀手马尔沃到500岁饼干杀手，每季都杀疯了！这才是犯罪神剧真正的天花板！一口气看完《冰血暴》全五季
+[TextControl] 剧天下
+剧天下
+[GroupControl] 8.7万次观看
+[TextControl] 8.7万
+8.7万
+[GroupControl] 3个月前
+[TextControl] 3个月前
+3个月前
+[TextControl] 為什麼「沒爆雷」不代表「沒代價」？從41萬億房產縮水揭秘普通家庭通過四種渠道補貼政府壞賬和金融債務 | 居民資產負債表損失與實質衰退 14分钟47秒钟
+[HyperlinkControl] https://www.youtube.com/watch?v=6_xa5svpvEY
+為什麼「沒爆雷」不代表「沒代價」？從41萬億房產縮水揭秘普通家庭通過四種渠道補貼政府壞賬和金融債務 | 居民資產負債表損失與實質衰退 14分钟47秒钟
+[TextControl] 為什麼「沒爆雷」不代表「沒代價」？從41萬億房產縮水揭秘普通家庭通過四種渠道補貼政府壞賬和金融債務 | 居民資產負債普通家庭通過四種
+為什麼「沒爆雷」不代表「沒代價」？從41萬億房產縮水揭秘普通家庭通過四種渠道補貼政府壞賬和金融債務 | 居民資產負債表損失與實質衰退
+[TextControl] Monnplanet
+Monnplanet
+[GroupControl] 207次观看
+[TextControl] 207
+207
+[GroupControl] 12小时前
+[TextControl] 12小时前
+12小时前
+[TextControl] 2026年12月11-14日网络言论选和要闻热点（上）--反抗者和镇压者差别不大 32分钟
+[HyperlinkControl] https://www.youtube.com/watch?v=n6ADPnSDKMg
+2026年12月11-14日网络言论选和要闻热点（上）--反抗者和镇压者差别不大 32分钟
+[TextControl] 2026年12月11-14日网络言论选和要闻热点（上）--反抗者和镇压者差别不大
+2026年12月11-14日网络言论选和要闻热点（上）--反抗者和镇压者差别不大
+[TextControl] 刘仲敬之声
+刘仲敬之声
+[GroupControl] 876次观看
+[TextControl] 876
+876
+[GroupControl] 8小时前
+[TextControl] 8小时前
+8小时前
+[TextControl] 凶险的台湾民主化：台湾顶着族群矛盾、军头郝柏村和民粹三大危机完成民主化，这一切要从连滚带爬的蒋孝武说起 31分钟
+[HyperlinkControl] https://www.youtube.com/watch?v=MlWUXslUkb0&pp=ugUJEgd6aC1IYW5z
+凶险的台湾民主化：台湾顶着族群矛盾、军头郝柏村和民粹三大危机完成民主化，这一切要从连滚带爬的蒋孝武说起 31分钟
+[TextControl] 凶险的台湾民主化：台湾顶着族群矛盾、军头郝柏村和民粹三大危机完成民主化，这一切要从连滚带爬的蒋孝武说起
+凶险的台湾民主化：台湾顶着族群矛盾、军头郝柏村和民粹三大危机完成民主化，这一切要从连滚带爬的蒋孝武说起
+[TextControl] 真诚疑惑
+真诚疑惑
+[GroupControl] 878次观看
+[TextControl] 878
+878
+[GroupControl] 4小时前
+[TextControl] 4小时前
+4小时前
+[TextControl] 當老實人被欺負，那就露出獠牙，咬碎這個世界的喉嚨！《無名弒》 15分钟
+[HyperlinkControl] https://www.youtube.com/watch?v=b49coP36fqQ
+當老實人被欺負，那就露出獠牙，咬碎這個世界的喉嚨！《無名弒》 15分钟
+[TextControl] 當老實人被欺負，那就露出獠牙，咬碎這個世界的喉嚨！《無名弒》
+當老實人被欺負，那就露出獠牙，咬碎這個世界的喉嚨！《無名弒》
+[TextControl] 二爷电影
+二爷电影
+[GroupControl] 1.6万次观看
+[TextControl] 1.6万
+1.6万
+[GroupControl] 2周前
+[TextControl] 2周前
+2周前
+[TextControl] 20岁中国留学生在东京马喰町站制造恶性事件，只为见他妈妈一面（20261204第468期） 8分钟25秒钟
+[HyperlinkControl] https://www.youtube.com/watch?v=Vf86VxPMYV4&t=1s&pp=ugUEEgJ6aA%3D%3D
+20岁中国留学生在东京马喰町站制造恶性事件，只为见他妈妈一面（20261204第468期） 8分钟25秒钟
+[TextControl] 20岁中国留学生在东京马喰町站制造恶性事件，只为见他妈妈一面（20261204第468期）
+20岁中国留学生在东京马喰町站制造恶性事件，只为见他妈妈一面（20261204第468期）
+[TextControl] 阿傑在路上
+阿傑在路上
+[GroupControl] 27次观看
+[TextControl] 27
+27
+[GroupControl] 11天前
+[TextControl] 11天前
+11天前
+[TextControl] 为什么年轻人不生孩子，30年前的电影早就精准预言，太炸裂了！ #电影 #电影解说 #影视 #影视解说 #剧情 4分钟4秒钟
+[HyperlinkControl] https://www.youtube.com/watch?v=E5UVb0Ymmhg&t=122s
+为什么年轻人不生孩子，30年前的电影早就精准预言，太炸裂了！ #电影 #电影解说 #影视 #影视解说 #剧情 4分钟4秒钟
+[TextControl] 为什么年轻人不生孩子，30年前的电影早就精准预言，太炸裂了！ #电影 #电影解说 #影视 #影视解说 #剧情
+为什么年轻人不生孩子，30年前的电影早就精准预言，太炸裂了！ #电影 #电影解说 #影视 #影视解说 #剧情
+[TextControl] 暴牙講電影
+暴牙講電影
+[GroupControl] 1,088次观看
+[TextControl] 1088
+1088
+[GroupControl] 4天前
+[TextControl] 4天前
+4天前
+[ButtonControl] 展开
+[TextControl] 展开
+展开
+[TextControl] 评论
+[TextControl] 评评
+评论
+[TextControl] 有中断问题？
+有中断问题？
+[TextControl] 有中断问题？ 
+有中断问题？
+[TextControl] Held Ask TS (0) [drag]
+Held Ask TS (0) [drag]
+[TextControl] Waiting for first visible bubble...
+Waiting for first visible bubble...
+[TextControl] pointer watch [pause: (none)]
+pointer watch [pause: (none)]
+[ButtonControl] +
+[PaneControl] Side pane
+[ButtonControl] Pin pane

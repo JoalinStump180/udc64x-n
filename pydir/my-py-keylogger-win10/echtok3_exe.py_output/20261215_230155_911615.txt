@@ -1,0 +1,7 @@
+=== WINDOW CLOSED DUMP ===
+Timestamp : 2026-12-15 23:01:55
+Control   : (90771308, 35066076, 0, '', 'testechtoksome.doc [Compatibility Mode] - Microsoft Word', 'OpusApp')
+Title     : 
+Length    : 23
+=== TEXT ===
+Microsoft Word Document

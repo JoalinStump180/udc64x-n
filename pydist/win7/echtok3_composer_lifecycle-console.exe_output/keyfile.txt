@@ -1,0 +1,20 @@
+[2026-12-16 06:20:04] [NEW CONTROL] (36245776, 5903376, 0, '', 'Run', '#32770', (42, 5903376))
+[2026-12-16 06:20:04] [BASELINE] (36245776, 5903376, 0, '', 'Run', '#32770', (42, 5903376)) len=7
+[2026-12-16 06:20:05] [DELETE] pos=5  len=2  text='ad'
+[2026-12-16 06:20:05] [INSERT] pos=5  text='ad'
+[2026-12-16 06:20:05] [LIFECYCLE DUMP] reason=top-level window HWND became invalid path=V:\udc64x\pydist\win7\echtok3_composer_lifecycle-console.exe_output\20261216_062005_575552.txt
+[2026-12-16 06:20:06] [NEW CONTROL] (99813618, 6296762, 0, '', '*Untitled - Notepad', 'Notepad', (42, 6296762))
+[2026-12-16 06:20:06] [BASELINE] (99813618, 6296762, 0, '', '*Untitled - Notepad', 'Notepad', (42, 6296762)) len=1
+[2026-12-16 06:20:06] [INSERT] pos=1  text='dfs'
+[2026-12-16 06:20:07] [INSERT] pos=4  text='dfs'
+[2026-12-16 06:20:12] [NEW CONTROL] (41226610, 0, 0, '', 'martin - ---- BaiduNetdisk Text Retrieval https://chatgpt.co', 'Chrome_WidgetWin_1', (42, 67965048, 4, 9, 4, 56744))
+[2026-12-16 06:20:12] [BASELINE] (41226610, 0, 0, '', 'martin - ---- BaiduNetdisk Text Retrieval https://chatgpt.co', 'Chrome_WidgetWin_1', (42, 67965048, 4, 9, 4, 56744)) len=1
+[2026-12-16 06:20:29] [REPLACE] pos=0  del='\n'  ins='tr'
+[2026-12-16 06:20:30] [INSERT] pos=2  text='hy d'
+[2026-12-16 06:20:30] [DELETE] pos=3  len=3  text='y d'
+[2026-12-16 06:20:31] [DELETE] pos=2  len=1  text='h'
+[2026-12-16 06:20:31] [INSERT] pos=2  text='y '
+[2026-12-16 06:20:31] [INSERT] pos=4  text='do '
+[2026-12-16 06:20:32] [INSERT] pos=7  text=' '
+[2026-12-16 06:20:32] [INSERT] pos=8  text=' ?'
+[2026-12-16 06:20:55] [LIFECYCLE DUMP] reason=UIA element became unavailable (HRESULT=80040201) path=V:\udc64x\pydist\win7\echtok3_composer_lifecycle-console.exe_output\20261216_062055_543843.txt
