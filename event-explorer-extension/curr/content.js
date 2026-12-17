@@ -11,6 +11,7 @@
   const KEYWORD_PROMPTS_KEY = "eventExplorer.keywordPrompts";
   const MAX_TEXT = 2000;
   const MAX_HTML = 4000;
+  const MAX_DATA_URL = 2000; // inline data: images larger than this are not logged
 
   function parseConfig(source) {
     const parsed = [];
@@ -61,7 +62,8 @@
         selector,
         line: index + 1,
         idMacroPaths: [],
-        lastingTimeoutMs: 0
+        lastingTimeoutMs: 0,
+        imageSelector: ""
       };
 
       if (!selector) {
@@ -86,6 +88,19 @@
               errors.push({ line: index + 1, message: 'attr: id requires one or more macros, e.g. id $account$target.id' });
               return;
             }
+            continue;
+          }
+
+          const imageMatch = part.match(/^image(?:\s*:\s*|\s+)(.+)$/i);
+          if (imageMatch) {
+            const imageSelector = imageMatch[1].trim();
+            try {
+              document.querySelector(imageSelector);
+            } catch (error) {
+              errors.push({ line: index + 1, message: `Invalid image selector: ${error.message}` });
+              return;
+            }
+            rule.imageSelector = imageSelector;
             continue;
           }
 
@@ -133,13 +148,87 @@
     messageMonitoringEnabled = result.messageMonitoringEnabled;
   }
 
-  function describeElement(element, selector) {
+  function resolveImageUrl(raw) {
+    const value = String(raw || "").trim();
+    if (!value) return "";
+    if (/^data:/i.test(value)) return value.length <= MAX_DATA_URL ? value : "";
+    if (/^blob:/i.test(value)) return ""; // blob URLs die with the page
+    try { return new URL(value, location.href).href; } catch (_) { return ""; }
+  }
+
+  function imageUrlFromImg(img) {
+    const candidates = [
+      img.currentSrc, img.getAttribute("src"),
+      img.getAttribute("data-src"), img.getAttribute("data-lazy-src"), img.getAttribute("data-original")
+    ];
+    const srcset = img.getAttribute("srcset") || img.getAttribute("data-srcset");
+    if (srcset) candidates.push(srcset.split(",")[0].trim().split(/\s+/)[0]);
+    const urls = candidates.map(resolveImageUrl).filter(Boolean);
+    // Lazy-load placeholders are often tiny data: images; prefer a real URL.
+    return urls.find(url => !/^data:/i.test(url)) || urls[0] || "";
+  }
+
+  function imageUrlFromElement(el) {
+    if (el instanceof HTMLImageElement) return imageUrlFromImg(el);
+    if (el instanceof HTMLVideoElement) return resolveImageUrl(el.getAttribute("poster"));
+    if (typeof SVGImageElement !== "undefined" && el instanceof SVGImageElement) {
+      return resolveImageUrl(el.getAttribute("href") || el.getAttribute("xlink:href"));
+    }
+    try {
+      const bg = getComputedStyle(el).backgroundImage || "";
+      const match = bg.match(/url\((['"]?)(.*?)\1\)/);
+      return match ? resolveImageUrl(match[2]) : "";
+    } catch (_) {
+      return "";
+    }
+  }
+
+  // Finds a thumbnail inside the clicked element. With an explicit selector the
+  // first match wins; otherwise the largest rendered <img>/<video poster> wins,
+  // then any CSS background-image.
+  function findImageUrl(root, imageSelector) {
+    try {
+      if (imageSelector) {
+        const list = [];
+        if (root.matches(imageSelector)) list.push(root);
+        list.push(...root.querySelectorAll(imageSelector));
+        for (const el of list) {
+          const url = imageUrlFromElement(el);
+          if (url) return url;
+        }
+        return "";
+      }
+
+      const media = [];
+      if (root instanceof HTMLImageElement || root instanceof HTMLVideoElement) media.push(root);
+      media.push(...Array.from(root.querySelectorAll("img, video[poster]")).slice(0, 40));
+      let best = "";
+      let bestArea = -1;
+      for (const el of media) {
+        const url = imageUrlFromElement(el);
+        if (!url) continue;
+        const rect = el.getBoundingClientRect();
+        const area = rect.width * rect.height;
+        if (area > bestArea) { best = url; bestArea = area; }
+      }
+      if (best) return best;
+
+      const nodes = [root, ...Array.from(root.querySelectorAll("*")).slice(0, 80)];
+      for (const el of nodes) {
+        const url = imageUrlFromElement(el);
+        if (url) return url;
+      }
+    } catch (_) {}
+    return "";
+  }
+
+  function describeElement(element, selector, imageSelector) {
     const text = (element.innerText || element.textContent || "")
       .replace(/\s+/g, " ")
       .trim()
       .slice(0, MAX_TEXT);
 
-    return {
+    const described = {
       selector,
       tag: element.tagName || "",
       id: element.id || "",
@@ -147,6 +236,9 @@
       text,
       outerHTML: (element.outerHTML || "").slice(0, MAX_HTML)
     };
+    const imageUrl = findImageUrl(element, imageSelector);
+    if (imageUrl) described.imageUrl = imageUrl;
+    return described;
   }
 
   function findMatchingKeyword(url) {
@@ -228,7 +320,7 @@
       }
       if (!matched) continue;
 
-      const details = describeElement(matched, rule.selector);
+      const details = describeElement(matched, rule.selector, rule.imageSelector);
       chrome.runtime.sendMessage({
         type: "EVENT_EXPLORER_ADD_EVENT",
         event: {

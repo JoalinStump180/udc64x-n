@@ -13,6 +13,9 @@ button {
 button:hover { background: #f7f7f7; }
 button.primary { background: #1769aa; border-color: #12578f; color: white; }
 button.primary:hover { background: #0f5b98; }
+button.danger { background: #b42318; border-color: #922018; color: #fff; }
+button.danger:hover:not(:disabled) { background: #941b12; }
+button:disabled { opacity: .48; cursor: default; }
 .toolbar {
   display: flex; align-items: center; gap: 7px; padding: 7px 9px;
   background: #f3f3f3; border-bottom: 1px solid #c8c8c8;
@@ -41,12 +44,16 @@ tbody td {
 tbody tr { cursor: pointer; }
 tbody tr:hover { background: #e5f3ff; }
 tbody tr.selected { background: #cce8ff; }
+tbody tr.multi-selected { background: #dceeff; }
+tbody tr.multi-selected td { box-shadow: inset 0 1px 0 #8bbbe8, inset 0 -1px 0 #8bbbe8; }
+tbody tr.selected.multi-selected { background: #b8dcff; }
 th:nth-child(1) { width: 132px; } /* UTC Timestamp */
 th:nth-child(2) { width: 132px; } /* LocalTS */
 th:nth-child(3) { width: 105px; } /* Account */
 th:nth-child(4) { width: 62px; }  /* Source */
 th:nth-child(5) { width: 65px; }  /* Type */
 th:nth-child(6) { width: 27%; }   /* Selector */
+th:nth-child(8) { width: 96px; }  /* Image */
 .empty { padding: 25px 15px; color: #777; text-align: center; }
 .inspector {
   width: 260px; flex: 0 0 260px; display: flex; flex-direction: column;
@@ -95,3 +102,18 @@ textarea {
   height: 310px; margin-top: 13px; background: #fafafa;
   white-space: pre; overflow: auto;
 }
+
+td.imageCell { overflow: visible; text-overflow: clip; }
+.thumbWrap { display: flex; align-items: center; gap: 4px; }
+.thumb {
+  display: block; width: 64px; height: 40px; object-fit: cover; background: #ddd;
+  border: 1px solid #bbb; border-radius: 2px;
+}
+.thumb.broken { opacity: .35; }
+.imgSave { min-height: 22px; padding: 0 5px; line-height: 1; }
+#zoomPreview {
+  position: fixed; z-index: 1000; pointer-events: none; background: #fff;
+  border: 1px solid #666; box-shadow: 0 6px 24px #0006; object-fit: contain;
+  max-width: calc(100vw - 16px); max-height: calc(100vh - 16px);
+}
+#zoomPreview[hidden] { display: none; }

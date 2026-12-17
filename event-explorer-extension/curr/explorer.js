@@ -22,15 +22,23 @@ const dialog = document.getElementById("configDialog");
 const configText = document.getElementById("configText");
 const configErrors = document.getElementById("configErrors");
 const importFile = document.getElementById("importFile");
+const deleteSelectedBtn = document.getElementById("deleteSelectedBtn");
+const clearSelectionBtn = document.getElementById("clearSelectionBtn");
+const saveImagesBtn = document.getElementById("saveImagesBtn");
+const zoomEl = document.getElementById("zoomPreview");
 
 let allEvents = [];
 let selectedId = null;
+// Multi-selection is UI-only. IDs refer to the underlying event records.
+let selectedEventIds = new Set();
+let selectionAnchorId = null;
 let sortKey = "timestamp";
 let sortDirection = -1;
 let searchMode = "RAW";
 let activeGoTimeId = null;
 let goTimeMatches = [];
 let goTimeIndex = -1;
+let suppressStorageRefresh = false;
 
 function send(type, extra = {}) {
   return chrome.runtime.sendMessage({ type, ...extra });
@@ -153,7 +161,238 @@ function updateSearchModeControls() {
   searchModeEl.value = searchMode;
 }
 
+function eventSelectionKey(event) {
+  // Include account and timestamp so imported records with a reused ID do not
+  // accidentally select/delete another account's record.
+  if (event?.id != null) return JSON.stringify([String(event.account || ""), String(event.id), String(event.timestamp || "")]);
+  return JSON.stringify(["legacy", event || {}]);
+}
+
+function clearEventSelection() {
+  selectedEventIds.clear();
+  selectionAnchorId = null;
+}
+
+function updateSelectionControls() {
+  const count = selectedEventIds.size;
+  deleteSelectedBtn.disabled = count === 0;
+  deleteSelectedBtn.textContent = `Delete selected (${count})`;
+  clearSelectionBtn.disabled = count === 0;
+
+  const imageCount = count === 0 ? 0
+    : allEvents.filter(event => eventImageUrl(event) && selectedEventIds.has(eventSelectionKey(event))).length;
+  saveImagesBtn.disabled = imageCount === 0;
+  saveImagesBtn.textContent = `Save images (${imageCount})`;
+}
+
+// ---------- Event images: thumbnail column, hover zoom, save to disk ----------
+function eventImageUrl(event) {
+  return event?.target?.imageUrl || "";
+}
+
+const IMAGE_EXTENSIONS = {
+  "image/jpeg": "jpg", "image/png": "png", "image/gif": "gif", "image/webp": "webp",
+  "image/avif": "avif", "image/bmp": "bmp", "image/svg+xml": "svg"
+};
+
+function imageFilename(event, blob, url) {
+  const digits = String(event.localTimestamp || "").replace(/\D/g, "");
+  const base = digits.length >= 14
+    ? `${digits.slice(0, 8)}_${digits.slice(8, 14)}`
+    : "image";
+  const tail = String(event.id || "").split("-").pop().replace(/\W/g, "");
+  const urlExt = (String(url).split(/[?#]/)[0].match(/\.(jpe?g|png|gif|webp|avif|bmp|svg)$/i) || [])[1];
+  const ext = IMAGE_EXTENSIONS[blob.type] || (urlExt ? urlExt.toLowerCase().replace("jpeg", "jpg") : "img");
+  return `${base}${tail ? "_" + tail : ""}.${ext}`;
+}
+
+async function fetchImageBlob(url) {
+  const response = await fetch(url, { credentials: "include", referrerPolicy: "no-referrer" });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const blob = await response.blob();
+  if (/^text\//i.test(blob.type)) throw new Error("not an image");
+  return blob;
+}
+
+function downloadBlob(blob, filename) {
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 10000);
+}
+
+async function saveOneImage(event) {
+  const url = eventImageUrl(event);
+  if (!url) return;
+  try {
+    const blob = await fetchImageBlob(url);
+    downloadBlob(blob, imageFilename(event, blob, url));
+    statusEl.textContent = "Image saved.";
+  } catch (error) {
+    statusEl.textContent = `Image save failed: ${error.message}`;
+  }
+}
+
+async function saveSelectedImages() {
+  const items = allEvents.filter(event => eventImageUrl(event) && selectedEventIds.has(eventSelectionKey(event)));
+  if (!items.length) return;
+
+  // Pick a folder once when the browser supports it; otherwise use normal downloads.
+  let dir = null;
+  if (typeof window.showDirectoryPicker === "function") {
+    try {
+      dir = await window.showDirectoryPicker({ mode: "readwrite" });
+    } catch (error) {
+      if (error?.name === "AbortError") {
+        statusEl.textContent = "Save images cancelled.";
+        return;
+      }
+      dir = null;
+    }
+  }
+
+  saveImagesBtn.disabled = true;
+  const usedNames = new Set();
+  let saved = 0;
+  let failed = 0;
+  for (const event of items) {
+    const url = eventImageUrl(event);
+    try {
+      const blob = await fetchImageBlob(url);
+      let name = imageFilename(event, blob, url);
+      if (usedNames.has(name)) {
+        const dot = name.lastIndexOf(".");
+        let n = 2;
+        while (usedNames.has(`${name.slice(0, dot)}-${n}${name.slice(dot)}`)) n++;
+        name = `${name.slice(0, dot)}-${n}${name.slice(dot)}`;
+      }
+      usedNames.add(name);
+      if (dir) {
+        const handle = await dir.getFileHandle(name, { create: true });
+        const writable = await handle.createWritable();
+        await writable.write(blob);
+        await writable.close();
+      } else {
+        downloadBlob(blob, name);
+      }
+      saved++;
+    } catch (_) {
+      failed++;
+    }
+    statusEl.textContent = `Saving images... ${saved + failed} / ${items.length}`;
+  }
+  statusEl.textContent = `Saved ${saved} image(s)${failed ? `, ${failed} failed` : ""}.`;
+  updateSelectionControls();
+}
+
+// One floating preview shows the image at natural size, shrunk only to fit the panel.
+const lastMouse = { x: 0, y: 0 };
+
+function positionZoom() {
+  if (zoomEl.hidden) return;
+  const pad = 14;
+  const w = zoomEl.offsetWidth;
+  const h = zoomEl.offsetHeight;
+  let x = lastMouse.x - w - pad;
+  if (x < 8) x = Math.min(lastMouse.x + pad, window.innerWidth - w - 8);
+  x = Math.max(8, x);
+  const y = Math.max(8, Math.min(lastMouse.y - h / 2, window.innerHeight - h - 8));
+  zoomEl.style.left = `${x}px`;
+  zoomEl.style.top = `${y}px`;
+}
+
+function showZoom(url, mouseEvent) {
+  lastMouse.x = mouseEvent.clientX;
+  lastMouse.y = mouseEvent.clientY;
+  if (zoomEl.getAttribute("src") !== url) zoomEl.src = url;
+  zoomEl.hidden = false;
+  positionZoom();
+}
+
+function moveZoom(mouseEvent) {
+  lastMouse.x = mouseEvent.clientX;
+  lastMouse.y = mouseEvent.clientY;
+  positionZoom();
+}
+
+function hideZoom() {
+  zoomEl.hidden = true;
+}
+
+zoomEl.addEventListener("load", positionZoom);
+zoomEl.addEventListener("error", hideZoom);
+window.addEventListener("blur", hideZoom);
+
+function buildImageCell(event) {
+  const td = document.createElement("td");
+  td.className = "imageCell";
+  const url = eventImageUrl(event);
+  if (!url) return td;
+
+  const wrap = document.createElement("div");
+  wrap.className = "thumbWrap";
+
+  const img = new Image();
+  img.className = "thumb";
+  img.loading = "lazy";
+  img.referrerPolicy = "no-referrer";
+  img.alt = "";
+  img.src = url;
+  img.addEventListener("error", () => img.classList.add("broken"));
+  img.addEventListener("mouseenter", mouseEvent => showZoom(url, mouseEvent));
+  img.addEventListener("mousemove", moveZoom);
+  img.addEventListener("mouseleave", hideZoom);
+  img.addEventListener("dblclick", mouseEvent => {
+    mouseEvent.stopPropagation();
+    window.open(url, "_blank", "noopener");
+  });
+
+  const saveBtn = document.createElement("button");
+  saveBtn.type = "button";
+  saveBtn.className = "imgSave";
+  saveBtn.textContent = "\u2913";
+  saveBtn.title = "Save image";
+  saveBtn.addEventListener("click", clickEvent => {
+    clickEvent.stopPropagation();
+    saveOneImage(event);
+  });
+
+  wrap.append(img, saveBtn);
+  td.appendChild(wrap);
+  return td;
+}
+
+function selectEventFromClick(event, visible, mouseEvent) {
+  const clickedKey = eventSelectionKey(event);
+  const indexById = new Map(visible.map((item, index) => [eventSelectionKey(item), index]));
+
+  if (mouseEvent.shiftKey && selectionAnchorId != null && indexById.has(selectionAnchorId)) {
+    const anchorIndex = indexById.get(selectionAnchorId);
+    const clickedIndex = indexById.get(clickedKey);
+    const start = Math.min(anchorIndex, clickedIndex);
+    const end = Math.max(anchorIndex, clickedIndex);
+    if (!mouseEvent.ctrlKey && !mouseEvent.metaKey) selectedEventIds.clear();
+    for (let i = start; i <= end; i++) selectedEventIds.add(eventSelectionKey(visible[i]));
+  } else if (mouseEvent.ctrlKey || mouseEvent.metaKey) {
+    if (selectedEventIds.has(clickedKey)) selectedEventIds.delete(clickedKey);
+    else selectedEventIds.add(clickedKey);
+    selectionAnchorId = clickedKey;
+  } else {
+    selectedEventIds.clear();
+    selectedEventIds.add(clickedKey);
+    selectionAnchorId = clickedKey;
+  }
+
+  selectedId = event.id;
+  detailsEl.textContent = JSON.stringify(event, null, 2);
+}
+
 function render() {
+  hideZoom();
   updateSearchModeControls();
   const visible = getVisibleEvents();
   visible.sort((a, b) => {
@@ -174,6 +413,7 @@ function render() {
   for (const event of visible) {
     const tr = document.createElement("tr");
     if (event.id === selectedId) tr.classList.add("selected");
+    if (selectedEventIds.has(eventSelectionKey(event))) tr.classList.add("multi-selected");
     if (event.id === activeGoTimeId) {
       tr.classList.add("go-time-target");
       activeRow = tr;
@@ -201,10 +441,10 @@ function render() {
       td.title = value;
       tr.appendChild(td);
     });
+    tr.appendChild(buildImageCell(event));
 
-    tr.addEventListener("click", () => {
-      selectedId = event.id;
-      detailsEl.textContent = JSON.stringify(event, null, 2);
+    tr.addEventListener("click", mouseEvent => {
+      selectEventFromClick(event, visible, mouseEvent);
       render();
     });
     rowsEl.appendChild(tr);
@@ -221,6 +461,14 @@ function render() {
     goTimeMatches = [];
     goTimeIndex = -1;
   }
+  // A selection must never silently retain IDs that are no longer in the
+  // currently loaded/visible result set (for example after changing date range).
+  const visibleIds = new Set(visible.map(eventSelectionKey));
+  for (const id of selectedEventIds) {
+    if (!visibleIds.has(id)) selectedEventIds.delete(id);
+  }
+  if (selectionAnchorId != null && !visibleIds.has(selectionAnchorId)) selectionAnchorId = null;
+  updateSelectionControls();
   if (activeRow && activeGoTimeId) {
     requestAnimationFrame(() => activeRow.scrollIntoView({ block: "center", behavior: "smooth" }));
   }
@@ -382,9 +630,89 @@ document.getElementById("clearBtn").addEventListener("click", async () => {
   await send("EVENT_EXPLORER_CLEAR_EVENTS");
   allEvents = [];
   selectedId = null;
+  clearEventSelection();
   detailsEl.textContent = "Select an event row to inspect its full record.";
   statusEl.textContent = "Event log cleared";
   render();
+});
+
+saveImagesBtn.addEventListener("click", saveSelectedImages);
+
+clearSelectionBtn.addEventListener("click", () => {
+  clearEventSelection();
+  render();
+});
+
+deleteSelectedBtn.addEventListener("click", async () => {
+  const keys = [...selectedEventIds];
+  if (!keys.length) return;
+  const noun = keys.length === 1 ? "event" : "events";
+  if (!confirm(`Permanently delete ${keys.length} selected ${noun}?`)) return;
+
+  const visibleBefore = getVisibleEvents().slice().sort((a, b) => {
+    const valueForSort = event => {
+      if (sortKey === "selector") return event.selector;
+      if (sortKey === "localTimestamp") {
+        if (event.localTimestamp) return event.localTimestamp;
+        const date = event.timestamp ? new Date(event.timestamp) : null;
+        return date && Number.isFinite(date.getTime()) ? formatTimestampInput(date) : "";
+      }
+      return event[sortKey];
+    };
+    return String(valueForSort(a) || "").localeCompare(String(valueForSort(b) || "")) * sortDirection;
+  });
+  const deletedKeys = new Set(keys);
+  const anchorEvent = visibleBefore.find(event => deletedKeys.has(eventSelectionKey(event)));
+  const anchorIndex = anchorEvent ? visibleBefore.indexOf(anchorEvent) : 0;
+  const keepSelectedId = selectedId && !visibleBefore.some(event => event.id === selectedId && deletedKeys.has(eventSelectionKey(event))) ? selectedId : null;
+  const activeGoTimeKeyBefore = allEvents.find(event => event.id === activeGoTimeId);
+  const activeGoTimeSelectionKey = activeGoTimeKeyBefore ? eventSelectionKey(activeGoTimeKeyBefore) : null;
+
+  deleteSelectedBtn.disabled = true;
+  suppressStorageRefresh = true;
+  statusEl.textContent = `Deleting ${keys.length} selected ${noun}…`;
+  try {
+    const result = await send("EVENT_EXPLORER_DELETE_EVENTS", { keys });
+    if (!result?.ok) throw new Error(result?.error || "Deletion failed");
+
+    clearEventSelection();
+    if (activeGoTimeSelectionKey && deletedKeys.has(activeGoTimeSelectionKey)) activeGoTimeId = null;
+    if (!activeGoTimeId) { goTimeMatches = []; goTimeIndex = -1; }
+    await loadEventsForCurrentRange();
+    suppressStorageRefresh = false;
+
+    const visibleAfter = getVisibleEvents().slice().sort((a, b) => {
+      const valueForSort = event => {
+        if (sortKey === "selector") return event.selector;
+        if (sortKey === "localTimestamp") {
+          if (event.localTimestamp) return event.localTimestamp;
+          const date = event.timestamp ? new Date(event.timestamp) : null;
+          return date && Number.isFinite(date.getTime()) ? formatTimestampInput(date) : "";
+        }
+        return event[sortKey];
+      };
+      return String(valueForSort(a) || "").localeCompare(String(valueForSort(b) || "")) * sortDirection;
+    });
+
+    if (keepSelectedId && visibleAfter.some(event => event.id === keepSelectedId)) {
+      selectedId = keepSelectedId;
+    } else {
+      const next = visibleAfter[Math.min(anchorIndex, Math.max(0, visibleAfter.length - 1))];
+      selectedId = next?.id || null;
+    }
+    const selectedEvent = allEvents.find(event => event.id === selectedId);
+    detailsEl.textContent = selectedEvent
+      ? JSON.stringify(selectedEvent, null, 2)
+      : "Select an event row to inspect its full record.";
+    statusEl.textContent = `Deleted ${result.deleted || 0} of ${keys.length} selected ${noun}`;
+    render();
+  } catch (error) {
+    suppressStorageRefresh = false;
+    statusEl.textContent = `Delete failed: ${error.message}`;
+    // Restore the selected IDs so the user can retry.
+    selectedEventIds = new Set(keys);
+    render();
+  }
 });
 
 document.getElementById("exportBtn").addEventListener("click", async () => {
@@ -461,16 +789,22 @@ importFile.addEventListener("change", async () => {
   }
 });
 
+let searchTimer = null;
 searchEl.addEventListener("input", () => {
-  activeGoTimeId = null;
-  goTimeMatches = [];
-  goTimeIndex = -1;
-  goTimeStatusEl.textContent = "";
-  render();
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    clearEventSelection();
+    activeGoTimeId = null;
+    goTimeMatches = [];
+    goTimeIndex = -1;
+    goTimeStatusEl.textContent = "";
+    render();
+  }, 500);
 });
-searchModeEl.addEventListener("change", () => { searchMode = searchModeEl.value; render(); });
-sourceEl.addEventListener("change", render);
+searchModeEl.addEventListener("change", () => { clearEventSelection(); searchMode = searchModeEl.value; render(); });
+sourceEl.addEventListener("change", () => { clearEventSelection(); render(); });
 [fromEl, toEl].forEach(input => input.addEventListener("change", async () => {
+  clearEventSelection();
   activeGoTimeId = null;
   goTimeMatches = [];
   goTimeIndex = -1;
@@ -509,7 +843,7 @@ document.querySelectorAll("thead th[data-sort]").forEach(th => {
 });
 
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area !== "local") return;
+  if (area !== "local" || suppressStorageRefresh) return;
   const touchedDay = Object.keys(changes).some(k => k.startsWith(EVENTS_PREFIX) || k === EVENTS_KEY);
   if (touchedDay) {
     loadEventsForCurrentRange().then(() => render()).catch(() => {});

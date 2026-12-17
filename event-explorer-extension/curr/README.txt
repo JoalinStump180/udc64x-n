@@ -22,6 +22,8 @@ logdiv: .message-container[data-kind="user"]
 Supported directives:
 - thisaccount: labels events captured by this browser/profile. One directive maximum.
 - logdiv: CSS selector; clicks on the matching element or its descendants are logged.
+  If the clicked element contains a thumbnail (img, video poster or CSS background image),
+  its URL is saved as target.imageUrl and shown in the Image column of the Explorer.
 
 Blank lines and lines beginning with # are ignored.
 
@@ -115,6 +117,19 @@ After installing or updating the extension, open chrome://extensions or
 edge://extensions and click Reload. Existing tabs may need to be refreshed once
 so the updated content script is loaded.
 
+Thumbnail images (optional)
+---------------------------
+By default the largest <img>/<video poster> inside the clicked element is used (then any CSS
+background-image). To choose the image yourself, add an image attribute:
+
+logdiv: ytd-rich-item-renderer attr: image img#img
+
+- Only the image URL is stored, not the pixels. Signed or expiring URLs may stop loading later.
+- Hover a thumbnail to see it at natural size (shrunk only to fit the panel). Double-click opens it in a tab.
+- The save button on a row downloads that image. Select rows (click, Shift+click, Ctrl+click) and press
+  "Save images (N)" to write them all into one folder you pick once (falls back to normal downloads).
+- Attributes are separated by ";", e.g. attr: id $account$target.imageUrl ; image img.thumb
+
 ID macro duplicate suppression (optional)
 -----------------------------------------
 A logdiv rule may define an identity from fields on the captured event object:
@@ -138,3 +153,19 @@ logdiv: div.message attr: id $account$target.id$target.text ; lasting_timeout:86
   in duplicate identities because they change on every capture.
 - The `ID Macro Help` button in the Config dialogue lists common fields and
   provides a copyable reference. Fields vary by event type (DOM vs MSG).
+
+Event Explorer multi-selection and deletion
+-------------------------------------------
+- Click an event row to select only that event.
+- Ctrl+click (or Cmd+click) toggles an individual event in the selection.
+- Shift+click selects the visible sorted range from the selection anchor.
+- Ctrl+Shift+click adds that range to the existing selection.
+- Delete selected (N) asks for confirmation, then removes only those event
+  records from their existing daily storage buckets. Selection identity includes
+  account and timestamp as well as event ID, so imported IDs reused by another
+  account do not collide.
+- Clear selection removes the current multi-selection without changing the
+  event currently shown in the details pane.
+- Changing search/source/date filters clears selection; sorting preserves it.
+- The delete operation is serialized with incoming event captures to avoid a
+  stale daily-bucket write overwriting a concurrent capture.

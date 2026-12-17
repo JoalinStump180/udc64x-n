@@ -502,6 +502,44 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       sendResponse({ ok: true, added, skipped: incoming.length - added, total: added });
       return;
     }
+    if (message.type === "EVENT_EXPLORER_DELETE_EVENTS") {
+      const requestedKeys = Array.isArray(message.keys)
+        ? new Set(message.keys.filter(key => typeof key === "string" && key.length))
+        : new Set();
+      if (!requestedKeys.size) {
+        sendResponse({ ok: true, deleted: 0 });
+        return;
+      }
+
+      // Serialize deletion with incoming captures so a concurrent append cannot
+      // be overwritten by a stale read/modify/write of the same daily bucket.
+      const processDelete = async () => {
+        const keys = await listAllEventDayKeys();
+        let deleted = 0;
+        for (const key of keys) {
+          const data = await chrome.storage.local.get(key);
+          const current = Array.isArray(data[key]) ? data[key] : [];
+          if (!current.length) continue;
+          const kept = [];
+          for (const event of current) {
+            const selectionKey = event?.id != null
+              ? JSON.stringify([String(event.account || ""), String(event.id), String(event.timestamp || "")])
+              : JSON.stringify(["legacy", event || {}]);
+            if (requestedKeys.has(selectionKey)) deleted++;
+            else kept.push(event);
+          }
+          if (kept.length === current.length) continue;
+          if (kept.length) await chrome.storage.local.set({ [key]: kept });
+          else await chrome.storage.local.remove(key);
+        }
+        return { ok: true, deleted };
+      };
+
+      const resultPromise = addEventQueue.then(processDelete, processDelete);
+      addEventQueue = resultPromise.catch(() => {});
+      sendResponse(await resultPromise);
+      return;
+    }
     if (message.type === "EVENT_EXPLORER_CLEAR_EVENTS") {
       const keys = await listAllEventDayKeys();
       if (keys.length) await chrome.storage.local.remove(keys);
