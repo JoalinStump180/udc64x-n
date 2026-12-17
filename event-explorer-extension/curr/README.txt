@@ -114,3 +114,27 @@ available separately.
 After installing or updating the extension, open chrome://extensions or
 edge://extensions and click Reload. Existing tabs may need to be refreshed once
 so the updated content script is loaded.
+
+ID macro duplicate suppression (optional)
+-----------------------------------------
+A logdiv rule may define an identity from fields on the captured event object:
+
+logdiv: div.message attr: id $account$target.id$target.text ; lasting_timeout:86400000
+
+- `id` is a concatenation of one or more `$property.path` macros. Nested object
+  properties and numeric array indexes are supported (for example,
+  `$message.data.items.0.name`).
+- Macro paths are case-sensitive and use the exact event property spelling.
+  Missing properties resolve to an empty string.
+- `lasting_timeout` is an integer number of milliseconds (ms). For example,
+  `86400000` means 24 hours. `0` disables time-based duplicate suppression.
+- The timeout is measured from the last event that was actually recorded;
+  suppressed repeats do not extend the timeout.
+- Macro resolution runs in the background against the completed event object,
+  after background-generated fields such as `id`, `timestamp`, `localTimestamp`,
+  and `tabId` have been added. It does not parse the Explorer's displayed JSON.
+- `$id` is the generated event ID, not the HTML element ID. Use `$target.id`
+  for the DOM element's `id`. Avoid `$id`, `$timestamp`, and `$localTimestamp`
+  in duplicate identities because they change on every capture.
+- The `ID Macro Help` button in the Config dialogue lists common fields and
+  provides a copyable reference. Fields vary by event type (DOM vs MSG).

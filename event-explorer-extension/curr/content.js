@@ -19,7 +19,7 @@
     const errors = [];
     String(source || "").split(/\r?\n/).forEach((raw, index) => {
       const line = raw.trim();
-      if (!line || line.startsWith("#")) return;
+      if (!line || line.startsWith("#") || line.startsWith("//")) return;
 
       const match = line.match(/^([a-z][a-z0-9_-]*)\s*:\s*(.+)$/i);
       if (!match) {
@@ -53,9 +53,66 @@
         return;
       }
 
+      // Optional rule attributes begin at " attr:"; the preceding text remains CSS.
+      const attrMatch = value.match(/\s+attr\s*:\s*/i);
+      const selector = (attrMatch ? value.slice(0, attrMatch.index) : value).trim();
+      const rule = {
+        directive,
+        selector,
+        line: index + 1,
+        idMacroPaths: [],
+        lastingTimeoutMs: 0
+      };
+
+      if (!selector) {
+        errors.push({ line: index + 1, message: "logdiv requires a CSS selector" });
+        return;
+      }
+
+      if (attrMatch) {
+        const attrText = value.slice(attrMatch.index + attrMatch[0].length);
+        for (const rawPart of attrText.split(";")) {
+          const part = rawPart.trim();
+          if (!part) continue;
+
+          const idMatch = part.match(/^id\s+(.+)$/i);
+          if (idMatch) {
+            const macroPattern = /\$([A-Za-z_][A-Za-z0-9_-]*(?:\.[A-Za-z0-9_-]+)*)/g;
+            let macroMatch;
+            while ((macroMatch = macroPattern.exec(idMatch[1])) !== null) {
+              rule.idMacroPaths.push(macroMatch[1]);
+            }
+            if (!rule.idMacroPaths.length) {
+              errors.push({ line: index + 1, message: 'attr: id requires one or more macros, e.g. id $account$target.id' });
+              return;
+            }
+            continue;
+          }
+
+          const timeoutMatch = part.match(/^lasting_timeout\s*:\s*(\d+)$/i);
+          if (timeoutMatch) {
+            const timeout = Number(timeoutMatch[1]);
+            if (!Number.isSafeInteger(timeout)) {
+              errors.push({ line: index + 1, message: "lasting_timeout must be a non-negative integer in milliseconds" });
+              return;
+            }
+            rule.lastingTimeoutMs = timeout;
+            continue;
+          }
+
+          errors.push({ line: index + 1, message: `Unknown logdiv attribute: ${part}` });
+          return;
+        }
+      }
+
+      if (rule.lastingTimeoutMs > 0 && !rule.idMacroPaths.length) {
+        errors.push({ line: index + 1, message: "lasting_timeout requires attr: id with at least one macro" });
+        return;
+      }
+
       try {
-        document.querySelector(value);
-        parsed.push({ directive, selector: value, line: index + 1 });
+        document.querySelector(selector);
+        parsed.push(rule);
       } catch (error) {
         errors.push({ line: index + 1, message: `Invalid CSS selector: ${error.message}` });
       }
@@ -183,6 +240,11 @@
           target: details,
           pageUrl: location.href,
           pageTitle: document.title
+        },
+        dedup: {
+          ruleKey: `${rule.selector}|${rule.idMacroPaths.join("|")}`,
+          macroPaths: rule.idMacroPaths,
+          lastingTimeoutMs: rule.lastingTimeoutMs
         }
       }).catch(() => {});
     }

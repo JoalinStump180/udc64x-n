@@ -206,6 +206,82 @@ chrome.runtime.onInstalled.addListener(async () => {
   await syncKeywordBlockRules();
 });
 
+const ID_MACRO_SEEN_KEY = "eventExplorer.idMacroSeen";
+let addEventQueue = Promise.resolve();
+
+function resolveEventPath(event, path) {
+  let value = event;
+  for (const part of String(path || "").split(".")) {
+    if (value == null || (typeof value !== "object" && typeof value !== "function")) return "";
+    if (!Object.prototype.hasOwnProperty.call(value, part)) return "";
+    value = value[part];
+  }
+  if (value == null) return "";
+  if (typeof value === "object") {
+    try { return JSON.stringify(value); } catch (_) { return String(value); }
+  }
+  return String(value).replace(/\s+/g, " ").trim();
+}
+
+function hashIdentity(value) {
+  // Two independent 32-bit FNV-style hashes keep the storage key compact.
+  let h1 = 2166136261;
+  let h2 = 2246822519;
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    h1 = Math.imul(h1 ^ code, 16777619);
+    h2 = Math.imul(h2 ^ (code + i), 3266489917);
+  }
+  return `${(h1 >>> 0).toString(16)}${(h2 >>> 0).toString(16)}`;
+}
+
+async function shouldSuppressByIdMacro(event, dedup, nowMs) {
+  const timeout = Number(dedup?.lastingTimeoutMs) || 0;
+  const paths = Array.isArray(dedup?.macroPaths) ? dedup.macroPaths : [];
+  if (timeout <= 0 || !paths.length) return false;
+
+  const values = paths.map(path => resolveEventPath(event, path));
+  // If every macro is empty, do not collapse unrelated events into one identity.
+  if (!values.some(value => value !== "")) return false;
+
+  const identity = JSON.stringify([
+    String(event.account || ""),
+    String(dedup.ruleKey || event.selector || ""),
+    values
+  ]);
+  const identityKey = hashIdentity(identity);
+  const stored = await chrome.storage.local.get(ID_MACRO_SEEN_KEY);
+  const seen = stored[ID_MACRO_SEEN_KEY] && typeof stored[ID_MACRO_SEEN_KEY] === "object"
+    ? { ...stored[ID_MACRO_SEEN_KEY] }
+    : {};
+
+  // Each record carries its own timeout; rules may use different timeout values.
+  for (const [key, record] of Object.entries(seen)) {
+    const at = Number(record?.at);
+    const recordTimeout = Number(record?.timeout);
+    if (!Number.isFinite(at) || !Number.isFinite(recordTimeout) || nowMs - at >= recordTimeout) {
+      delete seen[key];
+    }
+  }
+
+  const previous = seen[identityKey];
+  if (previous && nowMs - Number(previous.at) < timeout) {
+    await chrome.storage.local.set({ [ID_MACRO_SEEN_KEY]: seen });
+    return true;
+  }
+
+  // Store only the compact hash and timing metadata, not potentially large macro values.
+  seen[identityKey] = { at: nowMs, timeout };
+  // Bound the persistent cache in case a site produces a very large number of unique IDs.
+  const entries = Object.entries(seen);
+  if (entries.length > 5000) {
+    entries.sort((a, b) => Number(a[1]?.at || 0) - Number(b[1]?.at || 0));
+    for (const [key] of entries.slice(0, entries.length - 5000)) delete seen[key];
+  }
+  await chrome.storage.local.set({ [ID_MACRO_SEEN_KEY]: seen });
+  return false;
+}
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   (async () => {
     if (!message || typeof message.type !== "string") return;
@@ -355,30 +431,40 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       sendResponse({ ok: true }); return;
     }
     if (message.type === "EVENT_EXPLORER_ADD_EVENT") {
-      const now = new Date();
-      const pad = value => String(value).padStart(2, "0");
-      const localTimestamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())} ` +
-        `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      // Serialize captures so two tabs cannot both pass the same persistent ID check.
+      const processCapture = async () => {
+        const now = new Date();
+        const nowMs = now.getTime();
+        const pad = value => String(value).padStart(2, "0");
+        const localTimestamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())} ` +
+          `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
 
-      const event = {
-        ...message.event,
-        id: `${now.getTime()}-${Math.random().toString(36).slice(2, 8)}`,
-        timestamp: now.toISOString(),
-        localTimestamp,
-        tabId: sender.tab?.id ?? null,
-        pageUrl: sender.tab?.url || message.event?.pageUrl || ""
+        const event = {
+          ...message.event,
+          id: `${nowMs}-${Math.random().toString(36).slice(2, 8)}`,
+          timestamp: now.toISOString(),
+          localTimestamp,
+          tabId: sender.tab?.id ?? null,
+          pageUrl: sender.tab?.url || message.event?.pageUrl || ""
+        };
+
+        if (await shouldSuppressByIdMacro(event, message.dedup, nowMs)) {
+          return { ok: true, suppressed: true };
+        }
+
+        const key = dayKeyFromDate(event.timestamp);
+        if (!key) return { ok: false, error: "Could not determine day key." };
+        const data = await chrome.storage.local.get(key);
+        const events = Array.isArray(data[key]) ? data[key] : [];
+        events.push(event);
+        if (events.length > MAX_EVENTS) events.splice(0, events.length - MAX_EVENTS);
+        await chrome.storage.local.set({ [key]: events });
+        return { ok: true, event };
       };
-      const key = dayKeyFromDate(event.timestamp);
-      if (!key) {
-        sendResponse({ ok: false, error: "Could not determine day key." });
-        return;
-      }
-      const data = await chrome.storage.local.get(key);
-      const events = Array.isArray(data[key]) ? data[key] : [];
-      events.push(event);
-      if (events.length > MAX_EVENTS) events.splice(0, events.length - MAX_EVENTS);
-      await chrome.storage.local.set({ [key]: events });
-      sendResponse({ ok: true, event });
+
+      const resultPromise = addEventQueue.then(processCapture, processCapture);
+      addEventQueue = resultPromise.catch(() => {});
+      sendResponse(await resultPromise);
       return;
     }
     if (message.type === "EVENT_EXPLORER_IMPORT_EVENTS") {
@@ -420,7 +506,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       const keys = await listAllEventDayKeys();
       if (keys.length) await chrome.storage.local.remove(keys);
       // also clear legacy key if present
-      await chrome.storage.local.remove(EVENTS_KEY);
+      await chrome.storage.local.remove([EVENTS_KEY, ID_MACRO_SEEN_KEY]);
       sendResponse({ ok: true });
       return;
     }

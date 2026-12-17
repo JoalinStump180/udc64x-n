@@ -168,16 +168,72 @@
       <div class="syntaxHelp">
         <div><code>thisaccount: msedge-123</code></div>
         <div><code>logdiv: ytd-account-item-renderer</code></div>
-        <div><code>logdiv: #comment-container</code></div>
-        <div><code>logdiv: .message-container[data-kind="user"]</code></div>
+        <div><code>logdiv: div.message attr: id $account$target.id$target.text ; lasting_timeout:86400000</code></div>
         <div><code>msg: message</code></div>
-        <div class="hint">Any text is allowed. The content script looks for <code>thisaccount:</code>, <code>logdiv:</code>, and <code>msg: message</code>. Lines starting with # or // are ignored as remarks. Everything else is silently accepted by the UI.</div>
+        <div class="hint">lasting_timeout is milliseconds (ms). Use ID Macro Help for available event fields and examples.</div>
+        <div class="helpButtonRow"><button type="button" id="macroHelpBtn">ID Macro Help</button></div>
       </div>
       <div id="configErrors" class="errors" role="alert"></div>
       <div class="dialogActions">
         <button type="button" id="cancelConfigBtn">Cancel</button>
         <button type="button" class="primary" id="applyConfigBtn">Apply configuration</button>
       </div>
+    </form>
+  </dialog>
+
+  <dialog id="macroHelpDialog">
+    <form method="dialog" id="macroHelpForm">
+      <div class="dialogHeader">
+        <div>
+          <div class="dialogTitle">ID Macro Help</div>
+          <div class="hint">Macro paths are resolved against the captured event object. Fields vary by event type; missing fields resolve to an empty string.</div>
+        </div>
+        <button type="button" class="closeBtn" id="closeMacroHelpBtn" aria-label="Close">×</button>
+      </div>
+      <textarea id="macroHelpText" spellcheck="false" readonly aria-label="ID macro reference">Common event fields
+$id
+$account
+$source
+$type
+$directive (DOM events)
+$selector
+$pageUrl
+$pageTitle
+$timestamp
+$localTimestamp
+$tabId
+$target (object)
+$message (MSG events, object)
+
+DOM target fields
+$target.selector
+$target.tag
+$target.id
+$target.className
+$target.text
+$target.outerHTML
+
+Message fields (when source is MSG)
+$message.origin
+$message.data
+
+Nested object / array example
+$message.data.items.0.name
+
+Example rule
+logdiv: div.message attr: id $account$target.id$target.text ; lasting_timeout:86400000
+
+Important:
+- Macro names are case-sensitive and use the exact event property spelling.
+- $id is the event's generated unique ID; use $target.id for the HTML element ID.
+- Avoid $timestamp, $localTimestamp, and $id in duplicate identities because they change for each capture.
+- lasting_timeout is milliseconds (ms); 86400000 = 24 hours.
+- A timeout of 0 disables time-based duplicate suppression.</textarea>
+      <div class="dialogActions">
+        <button type="button" id="copyMacroHelpBtn">Copy reference</button>
+        <button type="button" class="primary" id="doneMacroHelpBtn">Done</button>
+      </div>
+      <div id="macroHelpStatus" class="hint" role="status" aria-live="polite"></div>
     </form>
   </dialog>
 

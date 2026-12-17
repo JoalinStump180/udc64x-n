@@ -88,4 +88,10 @@ textarea {
   .inspector { display: none; }
   .filterbar { flex-wrap: wrap; }
   .filterbar input { flex-basis: 100%; }
+}.helpButtonRow { display: flex; justify-content: flex-end; margin-top: 7px; }
+#macroHelpDialog { width: min(680px, calc(100vw - 28px)); max-width: 680px; }
+#macroHelpForm { padding: 15px; }
+#macroHelpText {
+  height: 310px; margin-top: 13px; background: #fafafa;
+  white-space: pre; overflow: auto;
 }

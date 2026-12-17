@@ -344,6 +344,28 @@ function closeDialog() { dialog.close(); }
 document.getElementById("closeConfigBtn").addEventListener("click", closeDialog);
 document.getElementById("cancelConfigBtn").addEventListener("click", closeDialog);
 
+const macroHelpDialog = document.getElementById("macroHelpDialog");
+const macroHelpText = document.getElementById("macroHelpText");
+const macroHelpStatus = document.getElementById("macroHelpStatus");
+function closeMacroHelp() { macroHelpDialog.close(); }
+document.getElementById("macroHelpBtn").addEventListener("click", () => {
+  macroHelpStatus.textContent = "";
+  macroHelpDialog.showModal();
+});
+document.getElementById("closeMacroHelpBtn").addEventListener("click", closeMacroHelp);
+document.getElementById("doneMacroHelpBtn").addEventListener("click", closeMacroHelp);
+document.getElementById("copyMacroHelpBtn").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(macroHelpText.value);
+    macroHelpStatus.textContent = "Reference copied.";
+  } catch (_) {
+    macroHelpText.focus();
+    macroHelpText.select();
+    const copied = document.execCommand("copy");
+    macroHelpStatus.textContent = copied ? "Reference copied." : "Select the text and copy it manually.";
+  }
+});
+
 document.getElementById("applyConfigBtn").addEventListener("click", async () => {
   const result = parseConfig(configText.value);
   if (result.errors.length) {
