@@ -176,6 +176,7 @@
         <div><code>logdiv: ytd-account-item-renderer</code></div>
         <div><code>logdiv: div.message attr: id $account$target.id$target.text ; lasting_timeout:86400000</code></div>
         <div><code>logdiv: ytd-rich-item-renderer attr: image img#img</code></div>
+        <div><code>logdiv: div.message attr: text $target.text[0:30]\n$target.className</code></div>
         <div><code>msg: message</code></div>
         <div class="hint">lasting_timeout is milliseconds (ms). Use ID Macro Help for available event fields and examples.</div>
         <div class="helpButtonRow"><button type="button" id="macroHelpBtn">ID Macro Help</button></div>
@@ -227,6 +228,20 @@ $message.data
 
 Nested object / array example
 $message.data.items.0.name
+
+Character range (any macro that ends in a text value)
+$target.text[0:20]   first 20 characters (end is exclusive)
+$target.text[:20]    first 20 characters
+$target.text[5:]     from character 5 to the end
+$target.text[-10:]   last 10 characters
+Applies to the id attribute and to the text attribute. Counted after whitespace is collapsed.
+
+Text column template (attribute: text)
+logdiv: div.message attr: text $target.text[0:30]\n$target.className ; id $account$target.id
+- The two characters \n become a line break. ";" separates attributes, so do not use it inside a template.
+- The template is applied when the table is drawn, using the saved config: editing the rule re-styles old rows too.
+- Rows are matched to a rule by their selector. A row whose selector has no text template shows target.text.
+- $id, $timestamp and $localTimestamp are fine here (the warning below is only for duplicate identities).
 
 Example rule
 logdiv: div.message attr: id $account$target.id$target.text ; lasting_timeout:86400000

@@ -130,6 +130,21 @@ logdiv: ytd-rich-item-renderer attr: image img#img
   "Save images (N)" to write them all into one folder you pick once (falls back to normal downloads).
 - Attributes are separated by ";", e.g. attr: id $account$target.imageUrl ; image img.thumb
 
+Character ranges and Text column templates (optional)
+-----------------------------------------------------
+Any macro that resolves to text accepts a Python-style range: $target.text[0:20], [:20], [5:], [-10:].
+The end is exclusive; characters are counted after whitespace is collapsed.
+
+A logdiv rule can customise the Text column with a template:
+
+logdiv: div.message attr: text $target.text[0:30]\n$target.className ; id $account$target.id
+
+- \n (two characters) becomes a line break. Attributes are separated by ";".
+- The template is applied when the Explorer draws the table, using the saved config, so editing the
+  rule also changes rows that were logged earlier. Rows are matched to a rule by their selector;
+  if two rules share a selector, the first one with a text template wins.
+- Reload the pages you log from after changing the extension so the new content script loads.
+
 ID macro duplicate suppression (optional)
 -----------------------------------------
 A logdiv rule may define an identity from fields on the captured event object:

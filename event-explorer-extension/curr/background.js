@@ -209,9 +209,22 @@ chrome.runtime.onInstalled.addListener(async () => {
 const ID_MACRO_SEEN_KEY = "eventExplorer.idMacroSeen";
 let addEventQueue = Promise.resolve();
 
-function resolveEventPath(event, path) {
+function resolveEventPath(event, rawPath) {
+  // Optional character range suffix on the last value, Python-style:
+  //   $target.text[0:20]  [:20]  [5:]  [-10:]   (end is exclusive)
+  let path = String(rawPath || "");
+  let range = null;
+  const rangeMatch = path.match(/^(.*)\[(-?\d*):(-?\d*)\]$/);
+  if (rangeMatch) {
+    path = rangeMatch[1];
+    range = [
+      rangeMatch[2] === "" ? undefined : Number(rangeMatch[2]),
+      rangeMatch[3] === "" ? undefined : Number(rangeMatch[3])
+    ];
+  }
+
   let value = event;
-  for (const part of String(path || "").split(".")) {
+  for (const part of path.split(".")) {
     if (value == null || (typeof value !== "object" && typeof value !== "function")) return "";
     if (!Object.prototype.hasOwnProperty.call(value, part)) return "";
     value = value[part];
@@ -220,7 +233,9 @@ function resolveEventPath(event, path) {
   if (typeof value === "object") {
     try { return JSON.stringify(value); } catch (_) { return String(value); }
   }
-  return String(value).replace(/\s+/g, " ").trim();
+  const text = String(value).replace(/\s+/g, " ").trim();
+  // Array.from counts real characters, so emoji / rare kanji are never cut in half.
+  return range ? Array.from(text).slice(range[0], range[1]).join("") : text;
 }
 
 function hashIdentity(value) {

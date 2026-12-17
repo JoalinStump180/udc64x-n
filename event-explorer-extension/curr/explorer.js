@@ -66,7 +66,17 @@ function parseConfig(text) {
       account = value;
       accountSeen = true;
     } else if (directive === "logdiv") {
-      rules.push({ directive: "logdiv", selector: value });
+      // Same split as content.js: CSS selector first, optional "attr: a ; b ; c" after it.
+      const attrMatch = value.match(/\s+attr\s*:\s*/i);
+      const selector = (attrMatch ? value.slice(0, attrMatch.index) : value).trim();
+      let textTemplate = "";
+      if (attrMatch) {
+        for (const rawPart of value.slice(attrMatch.index + attrMatch[0].length).split(";")) {
+          const textMatch = rawPart.trim().match(/^text\s+(.+)$/i);
+          if (textMatch) textTemplate = textMatch[1].trim();
+        }
+      }
+      rules.push({ directive: "logdiv", selector, textTemplate });
     }
     // msg and everything else are silently ignored here
   });
@@ -76,6 +86,60 @@ function parseConfig(text) {
 
 function safeText(value) {
   return String(value ?? "").replace(/\s+/g, " ").trim();
+}
+
+// ---------- Text column templates (evaluated at display time) ----------
+// Same logic as resolveEventPath() in background.js; keep the two in sync.
+// Optional character range suffix: $target.text[0:20]  [:20]  [5:]  [-10:]  (end exclusive)
+function resolveEventPath(event, rawPath) {
+  let path = String(rawPath || "");
+  let range = null;
+  const rangeMatch = path.match(/^(.*)\[(-?\d*):(-?\d*)\]$/);
+  if (rangeMatch) {
+    path = rangeMatch[1];
+    range = [
+      rangeMatch[2] === "" ? undefined : Number(rangeMatch[2]),
+      rangeMatch[3] === "" ? undefined : Number(rangeMatch[3])
+    ];
+  }
+  let value = event;
+  for (const part of path.split(".")) {
+    if (value == null || (typeof value !== "object" && typeof value !== "function")) return "";
+    if (!Object.prototype.hasOwnProperty.call(value, part)) return "";
+    value = value[part];
+  }
+  if (value == null) return "";
+  if (typeof value === "object") {
+    try { return JSON.stringify(value); } catch (_) { return String(value); }
+  }
+  const text = String(value).replace(/\s+/g, " ").trim();
+  return range ? Array.from(text).slice(range[0], range[1]).join("") : text;
+}
+
+// The two characters \n in a template become a real line break; values are never altered by that.
+function expandTemplate(template, event) {
+  return String(template)
+    .replace(/\\n/g, "\n")
+    .replace(/\$([A-Za-z_][A-Za-z0-9_-]*(?:\.[A-Za-z0-9_-]+)*(?:\[-?\d*:-?\d*\])?)/g,
+      (_, path) => resolveEventPath(event, path))
+    .slice(0, 5000);
+}
+
+// selector -> text template from the CURRENT saved config (first rule with a template wins).
+let textTemplates = new Map();
+
+function applyLiveRules(configString) {
+  textTemplates = new Map();
+  for (const rule of parseConfig(configString).rules) {
+    if (rule.textTemplate && !textTemplates.has(rule.selector)) {
+      textTemplates.set(rule.selector, rule.textTemplate);
+    }
+  }
+}
+
+function eventDisplayText(event) {
+  const template = event?.selector ? textTemplates.get(event.selector) : undefined;
+  return template ? expandTemplate(template, event) : safeText(event?.target?.text || "");
 }
 
 function parseSearchTokens(raw) {
@@ -119,7 +183,7 @@ function eventTime(event) {
 function eventSearchValues(event) {
   return [
     event.account, event.source, event.type, event.selector, event.pageUrl,
-    event.pageTitle, event.target?.text, event.target?.tag,
+    event.pageTitle, event.target?.text, eventDisplayText(event), event.target?.tag,
     event.target?.id, event.target?.className
   ].map(value => String(value || "").toLowerCase());
 }
@@ -365,7 +429,24 @@ function buildImageCell(event) {
   td.appendChild(wrap);
   return td;
 }
+function formatEventDetails(event) {
+  const { target, ...rest } = event || {};
+  const { text, ...targetRest } = target || {};
 
+  const ordered = {};
+  let inserted = false;
+  for (const [key, value] of Object.entries(rest)) {
+    ordered[key] = value;
+    if (key === "pageUrl") {          // put text directly beneath pageUrl
+      ordered.text = text ?? "";
+      inserted = true;
+    }
+  }
+  if (!inserted) ordered.text = text ?? "";   // events with no pageUrl: text goes last among the top fields
+  ordered.target = targetRest;                // the rest of target (tag, id, className, outerHTML, imageUrl)
+
+  return JSON.stringify(ordered, null, 2);
+}
 function selectEventFromClick(event, visible, mouseEvent) {
   const clickedKey = eventSelectionKey(event);
   const indexById = new Map(visible.map((item, index) => [eventSelectionKey(item), index]));
@@ -388,7 +469,8 @@ function selectEventFromClick(event, visible, mouseEvent) {
   }
 
   selectedId = event.id;
-  detailsEl.textContent = JSON.stringify(event, null, 2);
+  detailsEl.textContent = formatEventDetails(event);
+  //detailsEl.textContent = JSON.stringify(event, null, 2);
 }
 
 function render() {
@@ -433,14 +515,31 @@ function render() {
     const localts = event.localTimestamp ||   "n/a";
 
     const values = [time, localts, event.account || "", event.source || "", event.type || "",
-      event.selector || "", safeText(event.target?.text || "")];
+      event.selector || "", eventDisplayText(event)];
 
-    values.forEach(value => {
+    //jcxn:  each item only on a single line, exceeding part is truncated,
+   if (0) values.forEach(value => {
       const td = document.createElement("td");
       td.textContent = value;
       td.title = value;
       tr.appendChild(td);
     });
+    
+        values.forEach((value, i) => {
+      const td = document.createElement("td");
+      td.title = value;
+      if (i === 6) {                               // Text column (7th value)
+        const box = document.createElement("div");
+        box.className = "cellClamp";
+        box.textContent = value;
+        td.appendChild(box);
+      } else {
+        td.textContent = value;
+      }
+      tr.appendChild(td);
+    });
+    
+    
     tr.appendChild(buildImageCell(event));
 
     tr.addEventListener("click", mouseEvent => {
@@ -563,7 +662,10 @@ async function loadEventsForCurrentRange() {
   const { fromMs, toMs } = currentRangeMs();
   const state = await send("EVENT_EXPLORER_GET_STATE", { fromMs, toMs });
   allEvents = Array.isArray(state?.events) ? state.events : [];
-  if (state?.config != null) configText.value = state.config;
+  if (state?.config != null) {
+    configText.value = state.config;
+    applyLiveRules(state.config);
+  }
   return state;
 }
 
@@ -621,6 +723,8 @@ document.getElementById("applyConfigBtn").addEventListener("click", async () => 
     return;
   }
   await send("EVENT_EXPLORER_SET_CONFIG", { config: configText.value });
+  applyLiveRules(configText.value);   // existing rows re-expand with the new text templates
+  render();
   configErrors.textContent = "";
   statusEl.textContent = `${result.rules.length} logdiv rule(s); account: ${result.account || "(not set)"}`;
   closeDialog();

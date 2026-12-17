@@ -63,7 +63,8 @@
         line: index + 1,
         idMacroPaths: [],
         lastingTimeoutMs: 0,
-        imageSelector: ""
+        imageSelector: "",
+        textTemplate: ""
       };
 
       if (!selector) {
@@ -79,7 +80,7 @@
 
           const idMatch = part.match(/^id\s+(.+)$/i);
           if (idMatch) {
-            const macroPattern = /\$([A-Za-z_][A-Za-z0-9_-]*(?:\.[A-Za-z0-9_-]+)*)/g;
+            const macroPattern = /\$([A-Za-z_][A-Za-z0-9_-]*(?:\.[A-Za-z0-9_-]+)*(?:\[-?\d*:-?\d*\])?)/g;
             let macroMatch;
             while ((macroMatch = macroPattern.exec(idMatch[1])) !== null) {
               rule.idMacroPaths.push(macroMatch[1]);
@@ -88,6 +89,14 @@
               errors.push({ line: index + 1, message: 'attr: id requires one or more macros, e.g. id $account$target.id' });
               return;
             }
+            continue;
+          }
+
+          // text <template>: evaluated by the Explorer at display time (so edits also re-style old rows);
+          // accepted here only so it is not reported as an unknown attribute.
+          const textMatch = part.match(/^text\s+(.+)$/i);
+          if (textMatch) {
+            rule.textTemplate = textMatch[1].trim();
             continue;
           }
 
