@@ -39,7 +39,7 @@ thead th {
 }
 
 
-:root { --text-lines: none; }
+:root { --text-lines: 12; }
 
 .cellClamp {
   display: -webkit-box;
@@ -70,8 +70,14 @@ th:nth-child(2) { width: 132px; } /* LocalTS */
 th:nth-child(3) { width: 105px; } /* Account */
 th:nth-child(4) { width: 62px; }  /* Source */
 th:nth-child(5) { width: 65px; }  /* Type */
-th:nth-child(6) { width: 7%; }   /* Selector */
-th:nth-child(8) { width: 196px; }  /* Image */
+th:nth-child(6) { width: 16%; }   /* Selector */
+th:nth-child(7) { width: 65px; }  /* Tag */
+th:nth-child(8) { width: 90px; }  /* ID */
+th:nth-child(9) { width: 110px; } /* Class */
+th:nth-child(10) { width: 8px; } /* Depth */
+th:nth-child(11) { width: 10px; } /* Group */
+th:nth-child(12) { width: 255px; } /* Group */
+th:nth-child(13) { width: 196px; } /* Image */
 .empty { padding: 25px 15px; color: #777; text-align: center; }
 .inspector {
   width: 260px; flex: 0 0 260px; display: flex; flex-direction: column;

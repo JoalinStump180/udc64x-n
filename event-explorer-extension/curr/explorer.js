@@ -138,6 +138,7 @@ function applyLiveRules(configString) {
 }
 
 function eventDisplayText(event) {
+  if (event?.source === "DOM_INDEX") return safeText(event?.target?.text || event?.text || "");
   const template = event?.selector ? textTemplates.get(event.selector) : undefined;
   return template ? expandTemplate(template, event) : safeText(event?.target?.text || "");
 }
@@ -184,7 +185,8 @@ function eventSearchValues(event) {
   return [
     event.account, event.source, event.type, event.selector, event.pageUrl,
     event.pageTitle, event.target?.text, eventDisplayText(event), event.target?.tag,
-    event.target?.id, event.target?.className
+    event.target?.id, event.target?.className, event.relativeSelector, event.groupId,
+    event.depth
   ].map(value => String(value || "").toLowerCase());
 }
 
@@ -515,7 +517,9 @@ function render() {
     const localts = event.localTimestamp ||   "n/a";
 
     const values = [time, localts, event.account || "", event.source || "", event.type || "",
-      event.selector || "", eventDisplayText(event)];
+      event.selector || "", event.tagName || event.target?.tag || "", event.idAttribute || event.target?.id || "",
+      event.className || event.target?.className || "", event.depth == null ? "" : String(event.depth),
+      event.groupId || "", eventDisplayText(event)];
 
     //jcxn:  each item only on a single line, exceeding part is truncated,
    if (0) values.forEach(value => {
@@ -528,7 +532,7 @@ function render() {
         values.forEach((value, i) => {
       const td = document.createElement("td");
       td.title = value;
-      if (i === 6) {                               // Text column (7th value)
+      if (i === 11) {                              // Text column
         const box = document.createElement("div");
         box.className = "cellClamp";
         box.textContent = value;
@@ -660,8 +664,41 @@ function currentRangeMs() {
 
 async function loadEventsForCurrentRange() {
   const { fromMs, toMs } = currentRangeMs();
-  const state = await send("EVENT_EXPLORER_GET_STATE", { fromMs, toMs });
-  allEvents = Array.isArray(state?.events) ? state.events : [];
+  const [state, indexedState] = await Promise.all([
+    send("EVENT_EXPLORER_GET_STATE", { fromMs, toMs }),
+    send("EVENT_EXPLORER_GET_INDEXED_ANCESTORS")
+  ]);
+  const loggedEvents = Array.isArray(state?.events) ? state.events : [];
+  const indexedEvents = indexedState?.ok && Array.isArray(indexedState.records)
+    ? indexedState.records.map(record => {
+        const date = new Date(record.indexedAt || "");
+        const validDate = Number.isFinite(date.getTime());
+        return {
+          id: `domidx:${record.id}`,
+          account: "IndexedDB",
+          source: "DOM_INDEX",
+          type: "DOM_INDEX",
+          selector: record.selector || "",
+          relativeSelector: record.relativeSelector || "",
+          groupId: record.groupId || "",
+          depth: Number(record.depth) || 0,
+          timestamp: validDate ? date.toISOString() : "",
+          localTimestamp: validDate ? formatTimestampInput(date) : "n/a",
+          pageUrl: record.pageUrl || "",
+          pageTitle: record.pageTitle || "",
+          tagName: record.tagName || "",
+          idAttribute: record.idAttribute || "",
+          className: record.className || "",
+          target: {
+            text: record.text || "",
+            tag: record.tagName || "",
+            id: record.idAttribute || "",
+            className: record.className || ""
+          }
+        };
+      })
+    : [];
+  allEvents = [...loggedEvents, ...indexedEvents];
   if (state?.config != null) {
     configText.value = state.config;
     applyLiveRules(state.config);
@@ -952,6 +989,13 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (touchedDay) {
     loadEventsForCurrentRange().then(() => render()).catch(() => {});
   }
+});
+
+
+window.addEventListener("focus", () => {
+  loadEventsForCurrentRange().then(() => render()).catch(error => {
+    statusEl.textContent = `Refresh failed: ${error.message}`;
+  });
 });
 
 loadState().catch(error => {

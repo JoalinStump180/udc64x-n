@@ -13,6 +13,179 @@
   const MAX_HTML = 4000;
   const MAX_DATA_URL = 2000; // inline data: images larger than this are not logged
 
+
+  // Ctrl+9 ancestor picker. Text budget is cumulative across the complete list.
+  const ANCESTOR_TEXT_BUDGET = 2000;
+  let lastPointer = { x: 0, y: 0, seen: false };
+  let ancestorPickerHost = null;
+  let ancestorPickerShadow = null;
+  let ancestorPickerRows = [];
+
+  document.addEventListener("pointermove", event => {
+    lastPointer = { x: event.clientX, y: event.clientY, seen: true };
+  }, true);
+
+  function normalizeAncestorText(value) {
+    return String(value || "").replace(/\s+/g, " ").trim();
+  }
+
+  function buildElementSelector(element) {
+    if (!(element instanceof Element)) return "";
+    const parts = [];
+    let node = element;
+    while (node && node.nodeType === Node.ELEMENT_NODE && parts.length < 8) {
+      let part = node.tagName.toLowerCase();
+      if (node.id) {
+        part += `#${CSS.escape(node.id)}`;
+        parts.unshift(part);
+        break;
+      }
+      const classes = typeof node.className === "string"
+        ? node.className.trim().split(/\s+/).filter(Boolean).slice(0, 3)
+        : [];
+      if (classes.length) part += classes.map(name => `.${CSS.escape(name)}`).join("");
+      const parent = node.parentElement;
+      if (parent) {
+        const sameTag = [...parent.children].filter(child => child.tagName === node.tagName);
+        if (sameTag.length > 1) part += `:nth-of-type(${sameTag.indexOf(node) + 1})`;
+      }
+      parts.unshift(part);
+      const candidate = parts.join(" > ");
+      try {
+        if (document.querySelectorAll(candidate).length === 1) return candidate;
+      } catch (_) {}
+      node = parent;
+    }
+    return parts.join(" > ");
+  }
+
+  function collectAncestorRows(startElement) {
+    const rows = [];
+    let total = 0;
+    let node = startElement instanceof Element ? startElement : null;
+    let depth = 0;
+    const groupId = (globalThis.crypto?.randomUUID?.() || `dom-${Date.now()}-${Math.random().toString(16).slice(2)}`);
+    while (node && node !== document.documentElement && node !== document.body) {
+      const text = normalizeAncestorText(node.innerText || node.textContent || "");
+      // Exclude the next ancestor entirely if it would exceed the shared budget.
+      if (total + text.length > ANCESTOR_TEXT_BUDGET) break;
+      rows.push({
+        depth,
+        groupId,
+        selector: buildElementSelector(node),
+        relativeSelector: depth === 0 ? ":scope" : "",
+        tagName: node.tagName.toLowerCase(),
+        idAttribute: node.id || "",
+        className: typeof node.className === "string" ? node.className : "",
+        text
+      });
+      total += text.length;
+      depth++;
+      node = node.parentElement;
+    }
+    return { rows, total };
+  }
+
+  function closeAncestorPicker() {
+    if (ancestorPickerHost) ancestorPickerHost.remove();
+    ancestorPickerHost = null;
+    ancestorPickerShadow = null;
+    ancestorPickerRows = [];
+  }
+
+  function openAncestorPicker() {
+    if (!lastPointer.seen) return;
+    const target = document.elementFromPoint(lastPointer.x, lastPointer.y);
+    if (!(target instanceof Element)) return;
+    const result = collectAncestorRows(target);
+    if (!result.rows.length) return;
+    closeAncestorPicker();
+    ancestorPickerRows = result.rows;
+
+    ancestorPickerHost = document.createElement("div");
+    ancestorPickerHost.id = "event-explorer-ancestor-picker-host";
+    ancestorPickerHost.style.cssText = "all:initial;position:fixed;z-index:2147483647;inset:0;pointer-events:none;";
+    ancestorPickerShadow = ancestorPickerHost.attachShadow({ mode: "closed" });
+    const style = document.createElement("style");
+    style.textContent = `
+      *{box-sizing:border-box} .panel{pointer-events:auto;position:fixed;right:18px;top:18px;width:min(520px,calc(100vw - 36px));max-height:min(78vh,720px);display:flex;flex-direction:column;background:#fff;color:#202124;border:1px solid #bbb;border-radius:10px;box-shadow:0 8px 32px #0005;font:13px/1.4 Arial,sans-serif;overflow:hidden}
+      .head,.foot{padding:10px 12px;background:#f6f7f8;display:flex;align-items:center;gap:8px}.head{justify-content:space-between;border-bottom:1px solid #ddd}.foot{border-top:1px solid #ddd;justify-content:space-between}.title{font-weight:700;font-size:14px}.meta{color:#666;font-size:11px}.list{overflow:auto;padding:8px;display:flex;flex-direction:column;gap:7px}.item{border:1px solid #ddd;border-radius:7px;padding:8px}.line{display:flex;align-items:center;gap:8px}.line input{margin:0}.tag{font-weight:700;overflow-wrap:anywhere}.depth{color:#777;font-size:11px}.preview{margin:6px 0 0 24px;color:#444;white-space:pre-wrap;overflow-wrap:anywhere;max-height:54px;overflow:auto}.btn{border:1px solid #bbb;border-radius:6px;background:#fff;padding:6px 10px;cursor:pointer;color:#222}.primary{background:#1769d2;color:#fff;border-color:#1769d2}.btn:disabled{opacity:.45;cursor:default}.close{font-size:18px;line-height:1;padding:2px 8px}.status{font-size:11px;color:#555;min-height:15px}
+    `;
+    const panel = document.createElement("section");
+    panel.className = "panel";
+    panel.innerHTML = `
+      <div class="head"><div><div class="title">DOM ancestor picker</div><div class="meta">Ctrl+9 · cumulative text budget: ${ANCESTOR_TEXT_BUDGET.toLocaleString()} characters · ${result.total} used</div></div><button class="btn close" data-action="close" title="Close">×</button></div>
+      <div class="list" id="ancestorList"></div>
+      <div class="foot"><div><div class="meta" id="selectionCount">0 selected</div><div class="status" id="saveStatus" role="status"></div></div><div><button class="btn" data-action="clear">Clear</button> <button class="btn primary" data-action="save" disabled>Add selected to IndexedDB</button></div></div>`;
+    ancestorPickerShadow.append(style, panel);
+    const list = panel.querySelector("#ancestorList");
+    result.rows.forEach((row, index) => {
+      const item = document.createElement("div");
+      item.className = "item";
+      const line = document.createElement("label");
+      line.className = "line";
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.dataset.index = String(index);
+      const name = document.createElement("span");
+      name.className = "tag";
+      name.textContent = `${index + 1}. <${row.tagName}>${row.idAttribute ? "#" + row.idAttribute : ""}${row.className ? "." + row.className.trim().split(/\s+/).join(".") : ""}`;
+      const depth = document.createElement("span");
+      depth.className = "depth";
+      depth.textContent = index === 0 ? "current element" : `${row.depth} parent level(s)`;
+      line.append(checkbox, name, depth);
+      const preview = document.createElement("div");
+      preview.className = "preview";
+      preview.textContent = row.text || "(empty text)";
+      item.append(line, preview);
+      list.append(item);
+    });
+
+    const updateSelection = () => {
+      const selected = panel.querySelectorAll('input[type="checkbox"]:checked').length;
+      panel.querySelector("#selectionCount").textContent = `${selected} selected`;
+      panel.querySelector('[data-action="save"]').disabled = selected === 0;
+    };
+    list.addEventListener("change", updateSelection);
+    panel.addEventListener("click", async event => {
+      const button = event.target.closest("button[data-action]");
+      if (!button) return;
+      const action = button.dataset.action;
+      if (action === "close") { closeAncestorPicker(); return; }
+      if (action === "clear") {
+        panel.querySelectorAll('input[type="checkbox"]').forEach(input => { input.checked = false; });
+        updateSelection();
+        return;
+      }
+      if (action === "save") {
+        const indexes = [...panel.querySelectorAll('input[type="checkbox"]:checked')].map(input => Number(input.dataset.index));
+        const records = indexes.map(index => ({ ...ancestorPickerRows[index], pageUrl: location.href, pageTitle: document.title }));
+        button.disabled = true;
+        panel.querySelector("#saveStatus").textContent = "Saving…";
+        try {
+          const response = await chrome.runtime.sendMessage({ type: "EVENT_EXPLORER_INDEX_ANCESTORS", records });
+          if (!response?.ok) throw new Error(response?.error || "IndexedDB save failed.");
+          panel.querySelector("#saveStatus").textContent = `Saved ${response.added} record(s) to IndexedDB.`;
+          panel.querySelectorAll('input[type="checkbox"]').forEach(input => { input.checked = false; });
+          updateSelection();
+        } catch (error) {
+          panel.querySelector("#saveStatus").textContent = `Save failed: ${error.message}`;
+          button.disabled = false;
+        }
+      }
+    });
+    document.documentElement.append(ancestorPickerHost);
+  }
+
+  document.addEventListener("keydown", event => {
+    if (!(event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey && event.code === "Digit9")) return;
+    const active = document.activeElement;
+    if (active && (active.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName))) return;
+    event.preventDefault();
+    event.stopPropagation();
+    openAncestorPicker();
+  }, true);
+
   function parseConfig(source) {
     const parsed = [];
     let configuredAccount = "";
@@ -64,6 +237,7 @@
         idMacroPaths: [],
         lastingTimeoutMs: 0,
         imageSelector: "",
+        logImage: false,
         textTemplate: ""
       };
 
@@ -77,6 +251,31 @@
         for (const rawPart of attrText.split(";")) {
           const part = rawPart.trim();
           if (!part) continue;
+
+        if (/^log_image$/i.test(part)) {
+          rule.logImage = true;
+          continue;
+        }
+
+
+        if (0) {
+        const logImageMatch = part.match(/^log_image(?:\s*:\s*|\s+(.+))?$/i);
+        if (logImageMatch) {
+          rule.logImage = true;
+          const optionalSelector = (logImageMatch[1] || "").trim();
+          if (optionalSelector) {
+            try {
+              document.querySelector(optionalSelector);
+            } catch (error) {
+              errors.push({ line: index + 1, message: `Invalid log_image selector: ${error.message}` });
+              return;
+            }
+            rule.imageSelector = optionalSelector;
+          }
+          continue;
+        }
+        }
+
 
           const idMatch = part.match(/^id\s+(.+)$/i);
           if (idMatch) {
@@ -232,6 +431,8 @@
   }
 
   function describeElement(element, selector, imageSelector) {
+    const matchedRule = rules.find(r => r.selector === selector);
+  const logImage = Boolean(matchedRule && matchedRule.logImage);
     const text = (element.innerText || element.textContent || "")
       .replace(/\s+/g, " ")
       .trim()
@@ -245,8 +446,10 @@
       text,
       outerHTML: (element.outerHTML || "").slice(0, MAX_HTML)
     };
-    const imageUrl = findImageUrl(element, imageSelector);
+  if (logImage) {
+    const imageUrl = findImageUrl(element, rule.imageSelector);
     if (imageUrl) described.imageUrl = imageUrl;
+  }
     return described;
   }
 

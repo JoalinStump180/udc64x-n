@@ -79,6 +79,7 @@
         <option value="">All sources</option>
         <option value="DOM">DOM</option>
         <option value="MSG">MSG</option>
+        <option value="DOM_INDEX">Indexed DOM</option>
       </select>
 
       <select id="searchMode" aria-label="Search relation">
@@ -89,7 +90,7 @@
 
       <button id="configBtn" type="button">Config</button>
       <button id="importBtn" type="button">Import</button>
-      <button id="clearBtn" type="button">Clear</button>
+      <button id="clearBtn" type="button" title="Clear existing logged events; Indexed DOM records are managed separately">Clear events</button>
       <button id="deleteSelectedBtn" type="button" class="danger" disabled>Delete selected (0)</button>
       <button id="clearSelectionBtn" type="button" disabled>Clear selection</button>
       <button id="saveImagesBtn" type="button" disabled>Save images (0)</button>
@@ -140,6 +141,11 @@
             <th data-sort="source">Source</th>
             <th data-sort="type">Type</th>
             <th data-sort="selector">Selector</th>
+            <th>Tag</th>
+            <th>ID</th>
+            <th>Class</th>
+            <th data-sort="depth">Depth</th>
+            <th data-sort="groupId">Group</th>
             <th>Text</th>
             <th>Image</th>
           </tr>

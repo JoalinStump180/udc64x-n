@@ -422,6 +422,89 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       return;
     }
 
+    if (message.type === "EVENT_EXPLORER_INDEX_ANCESTORS") {
+      const records = Array.isArray(message.records) ? message.records : [];
+      if (!records.length || records.length > 100) {
+        sendResponse({ ok: false, error: "Select between 1 and 100 ancestor records." });
+        return;
+      }
+      const clean = records.filter(record => record && typeof record === "object" && !Array.isArray(record))
+        .map(record => ({
+          text: String(record.text || "").slice(0, 2000),
+          selector: String(record.selector || "").slice(0, 4000),
+          relativeSelector: String(record.relativeSelector || "").slice(0, 1000),
+          groupId: String(record.groupId || "").slice(0, 128),
+          tagName: String(record.tagName || "").slice(0, 128),
+          idAttribute: String(record.idAttribute || "").slice(0, 512),
+          className: String(record.className || "").slice(0, 2000),
+          depth: Math.max(0, Number(record.depth) || 0),
+          pageUrl: String(record.pageUrl || "").slice(0, 4096),
+          pageTitle: String(record.pageTitle || "").slice(0, 1024),
+          indexedAt: new Date().toISOString()
+        }));
+      if (!clean.length) {
+        sendResponse({ ok: false, error: "No valid ancestor records were supplied." });
+        return;
+      }
+      try {
+        const db = await new Promise((resolve, reject) => {
+          const request = indexedDB.open("EventExplorerIndex", 1);
+          request.onupgradeneeded = () => {
+            const database = request.result;
+            if (!database.objectStoreNames.contains("ancestors")) {
+              const store = database.createObjectStore("ancestors", { keyPath: "id", autoIncrement: true });
+              store.createIndex("pageUrl", "pageUrl", { unique: false });
+              store.createIndex("indexedAt", "indexedAt", { unique: false });
+            }
+          };
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error || new Error("Could not open IndexedDB."));
+        });
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction("ancestors", "readwrite");
+          const store = tx.objectStore("ancestors");
+          clean.forEach(record => store.add(record));
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error || new Error("IndexedDB transaction failed."));
+          tx.onabort = () => reject(tx.error || new Error("IndexedDB transaction aborted."));
+        });
+        db.close();
+        sendResponse({ ok: true, added: clean.length });
+      } catch (error) {
+        sendResponse({ ok: false, error: String(error?.message || error) });
+      }
+      return;
+    }
+
+    if (message.type === "EVENT_EXPLORER_GET_INDEXED_ANCESTORS") {
+      try {
+        const db = await new Promise((resolve, reject) => {
+          const request = indexedDB.open("EventExplorerIndex", 1);
+          request.onupgradeneeded = () => {
+            const database = request.result;
+            if (!database.objectStoreNames.contains("ancestors")) {
+              const store = database.createObjectStore("ancestors", { keyPath: "id", autoIncrement: true });
+              store.createIndex("pageUrl", "pageUrl", { unique: false });
+              store.createIndex("indexedAt", "indexedAt", { unique: false });
+            }
+          };
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error || new Error("Could not open IndexedDB."));
+        });
+        const records = await new Promise((resolve, reject) => {
+          const tx = db.transaction("ancestors", "readonly");
+          const request = tx.objectStore("ancestors").getAll();
+          request.onsuccess = () => resolve(request.result || []);
+          request.onerror = () => reject(request.error || new Error("Could not read indexed records."));
+        });
+        db.close();
+        sendResponse({ ok: true, records });
+      } catch (error) {
+        sendResponse({ ok: false, error: String(error?.message || error) });
+      }
+      return;
+    }
+
     if (message.type === "EVENT_EXPLORER_GET_STATE") {
       const configData = await chrome.storage.local.get(CONFIG_KEY);
       let events = [];
@@ -526,6 +609,39 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         return;
       }
 
+      // DOM-index records live in IndexedDB; ordinary event records remain in chrome.storage.
+      const indexedIds = [];
+      for (const key of requestedKeys) {
+        try {
+          const parsed = JSON.parse(key);
+          const id = String(parsed?.[1] || "");
+          if (parsed?.[0] === "IndexedDB" && id.startsWith("domidx:")) indexedIds.push(Number(id.slice(7)));
+        } catch (_) {}
+      }
+      let indexedDeleted = 0;
+      if (indexedIds.length) {
+        try {
+          const db = await new Promise((resolve, reject) => {
+            const request = indexedDB.open("EventExplorerIndex", 1);
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error || new Error("Could not open IndexedDB."));
+          });
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction("ancestors", "readwrite");
+            const store = tx.objectStore("ancestors");
+            indexedIds.forEach(id => { if (Number.isInteger(id) && id > 0) store.delete(id); });
+            tx.oncomplete = resolve;
+            tx.onerror = () => reject(tx.error || new Error("IndexedDB deletion failed."));
+            tx.onabort = () => reject(tx.error || new Error("IndexedDB deletion aborted."));
+          });
+          indexedDeleted = indexedIds.length;
+          db.close();
+        } catch (error) {
+          sendResponse({ ok: false, error: String(error?.message || error) });
+          return;
+        }
+      }
+
       // Serialize deletion with incoming captures so a concurrent append cannot
       // be overwritten by a stale read/modify/write of the same daily bucket.
       const processDelete = async () => {
@@ -547,7 +663,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           if (kept.length) await chrome.storage.local.set({ [key]: kept });
           else await chrome.storage.local.remove(key);
         }
-        return { ok: true, deleted };
+        return { ok: true, deleted: deleted + indexedDeleted };
       };
 
       const resultPromise = addEventQueue.then(processDelete, processDelete);
