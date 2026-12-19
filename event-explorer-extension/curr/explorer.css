@@ -39,7 +39,7 @@ thead th {
 }
 
 
-:root { --text-lines: 12; }
+:root { --text-lines: none; }
 
 .cellClamp {
   display: -webkit-box;
@@ -74,20 +74,58 @@ th:nth-child(6) { width: 16%; }   /* Selector */
 th:nth-child(7) { width: 65px; }  /* Tag */
 th:nth-child(8) { width: 90px; }  /* ID */
 th:nth-child(9) { width: 110px; } /* Class */
-th:nth-child(10) { width: 8px; } /* Depth */
-th:nth-child(11) { width: 10px; } /* Group */
-th:nth-child(12) { width: 255px; } /* Group */
-th:nth-child(13) { width: 196px; } /* Image */
+th:nth-child(10) { width: 48px; } /* Depth */
+th:nth-child(11) { width: 105px; } /* Group */
+th:nth-child(12) { width: 220px; } /* URL */
+th:nth-child(13) { width: 196px; } /* Text */
+th:nth-child(14) { width: 196px; } /* Image */
 .empty { padding: 25px 15px; color: #777; text-align: center; }
-.inspector {
-  width: 260px; flex: 0 0 260px; display: flex; flex-direction: column;
-  border-left: 1px solid #ccc; background: #fafafa; min-height: 0;
+.leftPane {
+  --pane-width: 300px;
+  width: var(--pane-width); flex: 0 0 var(--pane-width); min-width: 180px;
+  display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+  background: #fafafa; border-right: 1px solid #ccc;
 }
-.inspectorTitle { padding: 7px 9px; font-weight: 600; border-bottom: 1px solid #ddd; }
-.inspector pre {
-  flex: 1; overflow: auto; margin: 0; padding: 9px;
+.leftTabInput { position: absolute; opacity: 0; pointer-events: none; }
+.leftTabSwitch {
+  display: flex; flex: 0 0 auto; gap: 1px; padding: 5px 4px 0;
+  background: #f3f3f3; border-bottom: 1px solid #c8c8c8;
+}
+.leftTabSwitch label {
+  flex: 1 1 0; min-width: 0; padding: 5px 4px; text-align: center; cursor: pointer;
+  border: 1px solid #c8c8c8; border-bottom: 0; background: #e5e5e5; color: #444;
+  user-select: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#leftTab1:checked ~ .leftTabSwitch label[for="leftTab1"],
+#leftTab2:checked ~ .leftTabSwitch label[for="leftTab2"] {
+  background: #fafafa; color: #111; font-weight: 600; border-top: 2px solid #2676b9; margin-top: -1px;
+}
+#leftTab1:focus-visible ~ .leftTabSwitch label[for="leftTab1"],
+#leftTab2:focus-visible ~ .leftTabSwitch label[for="leftTab2"] { outline: 2px solid #2676b9; outline-offset: -2px; }
+.leftTabPanels { display: flex; flex: 1; min-height: 0; }
+.leftTabPanel { display: none; flex: 1; min-width: 0; min-height: 0; overflow: auto; }
+#leftTab1:checked ~ .leftTabPanels #leftPanel1,
+#leftTab2:checked ~ .leftTabPanels #leftPanel2 { display: block; }
+#leftPanel1 { padding: 0; }
+#details {
+  margin: 0; padding: 9px; min-height: 100%;
   white-space: pre-wrap; overflow-wrap: anywhere; font: 11px/1.45 Consolas, monospace;
 }
+#leftPanel2 { padding: 8px 9px 12px; }
+.searchInTools { display: flex; gap: 5px; }
+.searchInTools button { min-height: 24px; padding: 1px 9px; }
+.searchInHint { margin: 6px 0 2px; min-height: 14px; }
+.searchInGroupTitle { margin: 10px 0 3px; font-weight: 600; }
+.searchInList { display: flex; flex-direction: column; }
+.searchInList label { display: flex; align-items: center; gap: 6px; padding: 2px 0; cursor: pointer; }
+.searchInList label:hover { background: #e5f3ff; }
+.searchInList input { margin: 0; }
+.paneSplitter {
+  flex: 0 0 5px; cursor: col-resize; background: #e4e4e4;
+  border-right: 1px solid #ccc; touch-action: none;
+}
+.paneSplitter:hover, .paneSplitter:focus-visible, body.resizingPane .paneSplitter { background: #9cc3e6; outline: none; }
+body.resizingPane { cursor: col-resize; user-select: none; }
 .statusbar {
   display: flex; justify-content: space-between; gap: 8px; padding: 5px 9px;
   color: #555; background: #f3f3f3; border-top: 1px solid #c8c8c8; font-size: 11px;
@@ -116,7 +154,9 @@ textarea {
 .errors { color: #a12622; font-size: 11px; margin-top: 8px; white-space: pre-wrap; }
 .dialogActions { display: flex; justify-content: flex-end; gap: 7px; margin-top: 13px; }
 @media (max-width: 560px) {
-  .inspector { display: none; }
+  .main { flex-direction: column; }
+  .leftPane { width: 100%; flex: 0 0 auto; max-height: 40%; border-right: 0; border-bottom: 1px solid #ccc; }
+  .paneSplitter { display: none; }
   .filterbar { flex-wrap: wrap; }
   .filterbar input { flex-basis: 100%; }
 }.helpButtonRow { display: flex; justify-content: flex-end; margin-top: 7px; }
@@ -155,3 +195,27 @@ td.imageCell { overflow: visible; text-overflow: clip; }
   max-width: calc(100vw - 16px); max-height: calc(100vh - 16px);
 }
 #zoomPreview[hidden] { display: none; }
+
+
+/* Inline per-row event editor */
+.textCellWrap { display: flex; align-items: flex-start; gap: 5px; min-width: 180px; }
+.rowEditBtn { flex: 0 0 auto; min-height: 21px; padding: 1px 5px; font-size: 10px; }
+.textCellWrap .cellClamp { flex: 1 1 auto; min-width: 0; }
+.rowEditor { flex: 1 1 100%; min-width: 220px; }
+.rowEditArea { box-sizing: border-box; width: 100%; min-height: 190px; height: 220px; margin: 0; resize: vertical; white-space: pre-wrap; font: 11px/1.4 Consolas, monospace; }
+.rowEditActions { display: flex; justify-content: flex-end; gap: 5px; margin-top: 4px; }
+.rowEditActions button { min-height: 22px; padding: 1px 7px; font-size: 11px; }
+
+
+/* Persistent table-column controls */
+thead th { position: sticky; user-select: none; }
+thead th .columnResizeHandle { position: absolute; top: 0; right: -3px; width: 7px; height: 100%; cursor: col-resize; z-index: 3; }
+thead th .columnResizeHandle:hover { background: rgba(80, 140, 210, .35); }
+#columnMenu { position: fixed; z-index: 10000; min-width: 190px; max-height: 75vh; overflow: auto; padding: 7px 10px; background: #fff; color: #222; border: 1px solid #888; box-shadow: 0 3px 12px rgba(0,0,0,.25); font: 12px Arial, sans-serif; }
+#columnMenu[hidden] { display: none; }
+#columnMenu label { display: flex; align-items: center; gap: 7px; padding: 3px 1px; white-space: nowrap; cursor: pointer; }
+#columnMenu .columnMenuHint { color: #666; border-top: 1px solid #ddd; margin-top: 5px; padding-top: 6px; font-size: 10px; }
+
+/* Multiple offline-captured images stay together in their event row. */
+.thumbGallery { display:flex; align-items:flex-start; flex-wrap:wrap; gap:4px; max-width:420px; }
+.thumbGallery .thumbWrap { flex:0 0 auto; }

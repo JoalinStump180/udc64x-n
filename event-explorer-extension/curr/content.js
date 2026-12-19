@@ -227,17 +227,34 @@
         return;
       }
 
-      // Optional rule attributes begin at " attr:"; the preceding text remains CSS.
+      // Grammar: logdiv: [autotest1] <selector> [maxText] [urlfilter: terms...] [attr: ...]
+      // urlfliter is accepted as a backwards-compatible spelling of urlfilter.
       const attrMatch = value.match(/\s+attr\s*:\s*/i);
-      const selector = (attrMatch ? value.slice(0, attrMatch.index) : value).trim();
+      const beforeAttr = (attrMatch ? value.slice(0, attrMatch.index) : value).trim();
+      const urlMatch = beforeAttr.match(/\s+urlf(?:ilter|liter)\s*:\s*(.*)$/i);
+      const selectorSpec = (urlMatch ? beforeAttr.slice(0, urlMatch.index) : beforeAttr).trim();
+      const urlTerms = urlMatch ? urlMatch[1].trim().split(/\s+/).filter(Boolean) : [];
+      const urlFilterAll = urlTerms.includes("*");
+      const urlFilters = urlFilterAll ? [] : urlTerms.map(term => term.toLowerCase());
+      let selector = selectorSpec;
+      let nearestMax = 0;
+      const autoMatch = selectorSpec.match(/^autotest1\s+(.+?)\s+(\d+)$/i);
+      if (autoMatch) {
+        selector = autoMatch[1].trim();
+        nearestMax = Number(autoMatch[2]);
+      }
       const rule = {
         directive,
         selector,
+        nearestMax,
+        urlFilters,
+        urlFilterAll,
         line: index + 1,
         idMacroPaths: [],
         lastingTimeoutMs: 0,
         imageSelector: "",
         logImage: false,
+        autoImages: false,
         textTemplate: ""
       };
 
@@ -251,6 +268,12 @@
         for (const rawPart of attrText.split(";")) {
           const part = rawPart.trim();
           if (!part) continue;
+
+          if (/^auto$/i.test(part)) {
+            rule.autoImages = true;
+            rule.logImage = true;
+            continue;
+          }
 
         if (/^log_image$/i.test(part)) {
           rule.logImage = true;
@@ -430,6 +453,42 @@
     return "";
   }
 
+  // Collect every discoverable image URL within a matched logdiv. This deliberately
+  // records URL candidates (including lazy-load attributes); the extension worker
+  // fetches and persists the actual bytes for offline use.
+  function collectAllImageUrls(root) {
+    const urls = new Set();
+    const nodes = [root, ...Array.from(root.querySelectorAll("*"))];
+    for (const el of nodes) {
+      if (!el || el.nodeType !== Node.ELEMENT_NODE) continue;
+      const url = el instanceof HTMLImageElement ? imageUrlFromImg(el) : imageUrlFromElement(el);
+      if (url) urls.add(url);
+      // CSS permits multiple background layers, each with its own url(...).
+      try {
+        const bg = getComputedStyle(el).backgroundImage || "";
+        const pattern = /url\((['"]?)(.*?)\1\)/g;
+        let match;
+        while ((match = pattern.exec(bg)) !== null) {
+          const bgUrl = resolveImageUrl(match[2]);
+          if (bgUrl) urls.add(bgUrl);
+        }
+      } catch (_) {}
+    }
+    return [...urls];
+  }
+
+  function nearestTextContainer(link, max) {
+    const normalizedText = el => (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim();
+    let best = link;
+    let parent = link.parentElement;
+    while (parent && parent !== document.body && parent !== document.documentElement) {
+      if (normalizedText(parent).length > max) break;
+      best = parent;
+      parent = parent.parentElement;
+    }
+    return best;
+  }
+
   function describeElement(element, selector, imageSelector) {
     const matchedRule = rules.find(r => r.selector === selector);
   const logImage = Boolean(matchedRule && matchedRule.logImage);
@@ -447,8 +506,16 @@
       outerHTML: (element.outerHTML || "").slice(0, MAX_HTML)
     };
   if (logImage) {
-    const imageUrl = findImageUrl(element, rule.imageSelector);
-    if (imageUrl) described.imageUrl = imageUrl;
+    if (matchedRule.autoImages) {
+      const imageUrls = collectAllImageUrls(element);
+      if (imageUrls.length) {
+        described.imageUrls = imageUrls;
+        described.imageUrl = imageUrls[0];
+      }
+    } else {
+      const imageUrl = findImageUrl(element, matchedRule.imageSelector);
+      if (imageUrl) described.imageUrl = imageUrl;
+    }
   }
     return described;
   }
@@ -531,8 +598,16 @@
         continue;
       }
       if (!matched) continue;
+      const currentUrl = location.href.toLowerCase();
+      if (!rule.urlFilterAll && rule.urlFilters.length && !rule.urlFilters.some(term => currentUrl.includes(term))) continue;
 
-      const details = describeElement(matched, rule.selector, rule.imageSelector);
+      const container = rule.nearestMax ? nearestTextContainer(matched, rule.nearestMax) : matched;
+      const details = describeElement(container, rule.selector, rule.imageSelector);
+      if (rule.nearestMax) {
+        if (details.text.length > rule.nearestMax) details.text = details.text.slice(0, rule.nearestMax);
+        details.linkText = (matched.innerText || matched.textContent || "").replace(/\s+/g, " ").trim().slice(0, 500);
+        details.href = matched.href || matched.getAttribute("href") || "";
+      }
       chrome.runtime.sendMessage({
         type: "EVENT_EXPLORER_ADD_EVENT",
         event: {

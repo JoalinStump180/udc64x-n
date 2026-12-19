@@ -297,6 +297,68 @@ async function shouldSuppressByIdMacro(event, dedup, nowMs) {
   return false;
 }
 
+// Offline image asset database. Binary Blobs are kept out of chrome.storage.local
+// so event metadata remains compact and image data can be retrieved independently.
+const IMAGE_DB_NAME = "EventExplorerImageAssets";
+const IMAGE_DB_VERSION = 1;
+function openImageDb() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(IMAGE_DB_NAME, IMAGE_DB_VERSION);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains("images")) db.createObjectStore("images", { keyPath: "assetId" });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("Could not open image database"));
+  });
+}
+function stableUrlId(url) {
+  let h = 2166136261;
+  for (let i = 0; i < url.length; i++) { h ^= url.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return `url-${(h >>> 0).toString(16).padStart(8, "0")}`;
+}
+async function storeCapturedImages(urls, pageUrl) {
+  let db;
+  const uniqueUrls = [...new Set((urls || []).filter(x => typeof x === "string" && (/^https?:/i.test(x) || /^data:image\//i.test(x))))];
+  try { db = await openImageDb(); } catch (error) {
+    return uniqueUrls.map(url => ({ originalUrl: url, assetId: stableUrlId(url), status: "failed", error: String(error.message || error) }));
+  }
+  const captureOne = async originalUrl => {
+    const assetId = stableUrlId(originalUrl);
+    try {
+      const existing = await new Promise((resolve, reject) => {
+        const tx = db.transaction("images", "readonly");
+        const req = tx.objectStore("images").get(assetId);
+        req.onsuccess = () => resolve(req.result || null); req.onerror = () => reject(req.error);
+      });
+      if (existing?.blob && existing.originalUrl === originalUrl) {
+        return { assetId, originalUrl, mimeType: existing.mimeType || existing.blob.type || "", size: existing.blob.size, status: "saved" };
+      }
+      const response = await fetch(originalUrl, { credentials: "include", referrerPolicy: "no-referrer" });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const blob = await response.blob();
+      if (!blob.size || !/^image\//i.test(blob.type)) throw new Error(`Not an image (${blob.type || "unknown type"})`);
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction("images", "readwrite");
+        tx.objectStore("images").put({ assetId, originalUrl, blob, mimeType: blob.type, size: blob.size, savedAt: new Date().toISOString(), pageUrl });
+        tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error || new Error("Image storage aborted"));
+      });
+      return { assetId, originalUrl, mimeType: blob.type, size: blob.size, status: "saved" };
+    } catch (error) {
+      return { assetId, originalUrl, status: "failed", error: String(error?.message || error) };
+    }
+  };
+  const results = [];
+  try {
+    // A small concurrency window avoids serially waiting on every image while
+    // also avoiding hundreds of simultaneous cross-origin requests.
+    for (let i = 0; i < uniqueUrls.length; i += 4) {
+      results.push(...await Promise.all(uniqueUrls.slice(i, i + 4).map(captureOne)));
+    }
+  } finally { db.close(); }
+  return results;
+}
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   (async () => {
     if (!message || typeof message.type !== "string") return;
@@ -550,6 +612,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           return { ok: true, suppressed: true };
         }
 
+        if (Array.isArray(event.target?.imageUrls) && event.target.imageUrls.length) {
+          event.target.imageAssets = await storeCapturedImages(event.target.imageUrls, event.pageUrl);
+          const firstSaved = event.target.imageAssets.find(item => item.status === "saved");
+          if (firstSaved) event.target.imageUrl = firstSaved.originalUrl;
+        }
+
         const key = dayKeyFromDate(event.timestamp);
         if (!key) return { ok: false, error: "Could not determine day key." };
         const data = await chrome.storage.local.get(key);
@@ -671,6 +739,91 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       sendResponse(await resultPromise);
       return;
     }
+    if (message.type === "EVENT_EXPLORER_UPDATE_EVENT") {
+      const id = String(message.id ?? "");
+      const account = String(message.account ?? "");
+      const timestamp = String(message.timestamp ?? "");
+      const patch = message.patch && typeof message.patch === "object" ? message.patch : {};
+      const allowed = new Set(["type", "selector", "pageUrl", "pageTitle", "timestamp", "localTimestamp", "tabId"]);
+      const cleanPatch = {};
+      for (const [key, value] of Object.entries(patch)) {
+        if (allowed.has(key)) cleanPatch[key] = value == null ? "" : value;
+      }
+      const targetPatch = {};
+      if (patch.target && typeof patch.target === "object") {
+        for (const key of ["text", "selector", "tag"]) {
+          if (Object.prototype.hasOwnProperty.call(patch.target, key)) targetPatch[key] = patch.target[key] == null ? "" : patch.target[key];
+        }
+      }
+      try {
+        if (id.startsWith("domidx:")) {
+          const numericId = Number(id.slice(7));
+          if (!Number.isInteger(numericId) || numericId <= 0) throw new Error("Invalid DOM-index record ID.");
+          const db = await new Promise((resolve, reject) => {
+            const request = indexedDB.open("EventExplorerIndex", 1);
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error || new Error("Could not open IndexedDB."));
+          });
+          const updated = await new Promise((resolve, reject) => {
+            const tx = db.transaction("ancestors", "readwrite");
+            const store = tx.objectStore("ancestors");
+            const get = store.get(numericId);
+            get.onsuccess = () => {
+              if (!get.result) { tx.abort(); reject(new Error("DOM-index record no longer exists.")); return; }
+              const record = get.result;
+              if (Object.prototype.hasOwnProperty.call(targetPatch, "text")) record.text = String(targetPatch.text);
+              if (Object.prototype.hasOwnProperty.call(cleanPatch, "selector")) record.selector = String(cleanPatch.selector);
+              if (Object.prototype.hasOwnProperty.call(targetPatch, "selector")) record.relativeSelector = String(targetPatch.selector);
+              if (Object.prototype.hasOwnProperty.call(targetPatch, "tag")) record.tagName = String(targetPatch.tag);
+              if (Object.prototype.hasOwnProperty.call(cleanPatch, "pageUrl")) record.pageUrl = String(cleanPatch.pageUrl);
+              if (Object.prototype.hasOwnProperty.call(cleanPatch, "pageTitle")) record.pageTitle = String(cleanPatch.pageTitle);
+              if (Object.prototype.hasOwnProperty.call(cleanPatch, "timestamp")) record.indexedAt = String(cleanPatch.timestamp);
+              if (Object.prototype.hasOwnProperty.call(cleanPatch, "localTimestamp")) record.localTimestamp = String(cleanPatch.localTimestamp);
+              if (Object.prototype.hasOwnProperty.call(cleanPatch, "type")) record.type = String(cleanPatch.type);
+              if (Object.prototype.hasOwnProperty.call(cleanPatch, "tabId")) record.tabId = cleanPatch.tabId;
+              store.put(record);
+              resolve(record);
+            };
+            get.onerror = () => reject(get.error || new Error("Could not read DOM-index record."));
+            tx.onerror = () => reject(tx.error || new Error("IndexedDB update failed."));
+          });
+          db.close();
+          sendResponse({ ok: true, record: updated });
+          return;
+        }
+        const keys = await listAllEventDayKeys();
+        let updated = null;
+        for (const key of keys) {
+          const data = await chrome.storage.local.get(key);
+          const events = Array.isArray(data[key]) ? data[key] : [];
+          const index = events.findIndex(event => String(event?.id ?? "") === id && String(event?.account || "") === account && String(event?.timestamp || "") === timestamp);
+          if (index < 0) continue;
+          const event = { ...events[index], ...cleanPatch };
+          if (Object.keys(targetPatch).length) event.target = { ...(event.target || {}), ...targetPatch };
+          const newKey = cleanPatch.timestamp ? dayKeyFromDate(cleanPatch.timestamp) : key;
+          if (!newKey) throw new Error("The edited timestamp is invalid.");
+          if (newKey === key) {
+            events[index] = event;
+            await chrome.storage.local.set({ [key]: events });
+          } else {
+            events.splice(index, 1);
+            const destination = await chrome.storage.local.get(newKey);
+            const destinationEvents = Array.isArray(destination[newKey]) ? destination[newKey] : [];
+            destinationEvents.push(event);
+            if (destinationEvents.length > MAX_EVENTS) destinationEvents.splice(0, destinationEvents.length - MAX_EVENTS);
+            await chrome.storage.local.set({ [key]: events, [newKey]: destinationEvents });
+          }
+          updated = event;
+          break;
+        }
+        if (!updated) throw new Error("Event record no longer exists.");
+        sendResponse({ ok: true, record: updated });
+      } catch (error) {
+        sendResponse({ ok: false, error: String(error?.message || error) });
+      }
+      return;
+    }
+
     if (message.type === "EVENT_EXPLORER_CLEAR_EVENTS") {
       const keys = await listAllEventDayKeys();
       if (keys.length) await chrome.storage.local.remove(keys);

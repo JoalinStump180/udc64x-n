@@ -25,6 +25,7 @@ const importFile = document.getElementById("importFile");
 const deleteSelectedBtn = document.getElementById("deleteSelectedBtn");
 const clearSelectionBtn = document.getElementById("clearSelectionBtn");
 const saveImagesBtn = document.getElementById("saveImagesBtn");
+const exportImagesBtn = document.getElementById("exportImagesBtn");
 const zoomEl = document.getElementById("zoomPreview");
 
 let allEvents = [];
@@ -35,10 +36,61 @@ let selectionAnchorId = null;
 let sortKey = "timestamp";
 let sortDirection = -1;
 let searchMode = "RAW";
+
+// ---- Search-in fields (left pane, "Search in" tab) --------------------------------------------
+// One entry per table column (same keys as COLUMN_DEFS, minus the image column) plus a few extra
+// fields that were always searched before. `get` returns what the row shows for that column.
+const SEARCH_FIELDS_KEY = "eventExplorer.searchFields.v1";
+const SEARCH_FIELDS = [
+  { key: "timestamp",      label: "Timestamp (UTC)", group: "col", def: false, get: e => {
+      const d = e.timestamp ? new Date(e.timestamp) : null;
+      return d && !Number.isNaN(d.getTime()) ? d.toISOString().replace("T", " ").slice(0, 19).replace(/-/g, "") : "";
+  } },
+  { key: "localTimestamp", label: "LocalTS",         group: "col", def: false, get: e => e.localTimestamp || "n/a" },
+  { key: "account",        label: "Account",         group: "col", def: true,  get: e => e.account || "" },
+  { key: "source",         label: "Source",          group: "col", def: true,  get: e => e.source || "" },
+  { key: "type",           label: "Type",            group: "col", def: true,  get: e => e.type || "" },
+  { key: "selector",       label: "Selector",        group: "col", def: true,  get: e => e.selector || "" },
+  { key: "tag",            label: "Tag",             group: "col", def: true,  get: e => e.tagName || e.target?.tag || "" },
+  { key: "id",             label: "ID",              group: "col", def: true,  get: e => e.idAttribute || e.target?.id || "" },
+  { key: "class",          label: "Class",           group: "col", def: true,  get: e => e.className || e.target?.className || "" },
+  { key: "depth",          label: "Depth",           group: "col", def: true,  get: e => e.depth == null ? "" : String(e.depth) },
+  { key: "groupId",        label: "Group",           group: "col", def: true,  get: e => e.groupId || "" },
+  { key: "pageUrl",        label: "URL",             group: "col", def: true,  get: e => e.pageUrl || "" },
+  { key: "text",           label: "Text (as displayed)", group: "col", def: true, get: e => eventDisplayText(e) },
+  { key: "x:pageTitle",    label: "Page title",        group: "extra", def: true, get: e => e.pageTitle || "" },
+  { key: "x:relSelector",  label: "Relative selector", group: "extra", def: true, get: e => e.relativeSelector || "" },
+  { key: "x:rawText",      label: "Raw text (before text template)", group: "extra", def: true, get: e => e.target?.text || "" }
+];
+let searchFieldState = {};      // key -> boolean; missing key = field default
+let activeSearchFieldsCache = null;
+
+function isSearchFieldOn(field) {
+  return field.key in searchFieldState ? searchFieldState[field.key] === true : field.def;
+}
+
+function activeSearchFields() {
+  if (!activeSearchFieldsCache) {
+    const on = SEARCH_FIELDS.filter(isSearchFieldOn);
+    // Nothing ticked would make every search empty; treat that as "search everything".
+    activeSearchFieldsCache = on.length ? on : SEARCH_FIELDS;
+  }
+  return activeSearchFieldsCache;
+}
 let activeGoTimeId = null;
 let goTimeMatches = [];
 let goTimeIndex = -1;
 let suppressStorageRefresh = false;
+// A row-local edit changes Chrome storage, but should not cause the storage listener
+// to reload/rebuild the entire table. Match the day keys touched by that one edit.
+const pendingLocalEditStorageKeys = new Set();
+
+function storageDayKeyForTimestamp(value) {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "";
+  const pad = number => String(number).padStart(2, "0");
+  return EVENTS_PREFIX + `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}`;
+}
 
 function send(type, extra = {}) {
   return chrome.runtime.sendMessage({ type, ...extra });
@@ -66,9 +118,18 @@ function parseConfig(text) {
       account = value;
       accountSeen = true;
     } else if (directive === "logdiv") {
-      // Same split as content.js: CSS selector first, optional "attr: a ; b ; c" after it.
+      // Mirror content.js grammar so old events can be formatted consistently.
       const attrMatch = value.match(/\s+attr\s*:\s*/i);
-      const selector = (attrMatch ? value.slice(0, attrMatch.index) : value).trim();
+      const beforeAttr = (attrMatch ? value.slice(0, attrMatch.index) : value).trim();
+      const urlMatch = beforeAttr.match(/\s+urlf(?:ilter|liter)\s*:\s*(.*)$/i);
+      const selectorSpec = (urlMatch ? beforeAttr.slice(0, urlMatch.index) : beforeAttr).trim();
+      const urlTerms = urlMatch ? urlMatch[1].trim().split(/\s+/).filter(Boolean) : [];
+      const urlFilterAll = urlTerms.includes("*");
+      const urlFilters = urlFilterAll ? [] : urlTerms.map(term => term.toLowerCase());
+      let selector = selectorSpec;
+      let nearestMax = 0;
+      const autoMatch = selectorSpec.match(/^autotest1\s+(.+?)\s+(\d+)$/i);
+      if (autoMatch) { selector = autoMatch[1].trim(); nearestMax = Number(autoMatch[2]); }
       let textTemplate = "";
       if (attrMatch) {
         for (const rawPart of value.slice(attrMatch.index + attrMatch[0].length).split(";")) {
@@ -76,7 +137,7 @@ function parseConfig(text) {
           if (textMatch) textTemplate = textMatch[1].trim();
         }
       }
-      rules.push({ directive: "logdiv", selector, textTemplate });
+      rules.push({ directive: "logdiv", selector, textTemplate, nearestMax, urlFilters, urlFilterAll });
     }
     // msg and everything else are silently ignored here
   });
@@ -182,12 +243,7 @@ function eventTime(event) {
 }
 
 function eventSearchValues(event) {
-  return [
-    event.account, event.source, event.type, event.selector, event.pageUrl,
-    event.pageTitle, event.target?.text, eventDisplayText(event), event.target?.tag,
-    event.target?.id, event.target?.className, event.relativeSelector, event.groupId,
-    event.depth
-  ].map(value => String(value || "").toLowerCase());
+  return activeSearchFields().map(field => String(field.get(event) ?? "").toLowerCase());
 }
 
 function matchesSearch(event, rawQuery, mode, tokens) {
@@ -253,7 +309,45 @@ function updateSelectionControls() {
 
 // ---------- Event images: thumbnail column, hover zoom, save to disk ----------
 function eventImageUrl(event) {
-  return event?.target?.imageUrl || "";
+  return event?.target?.imageUrl || event?.target?.imageAssets?.find(item => item?.status === "saved")?.originalUrl || "";
+}
+function eventImageAssets(event) {
+  const assets = Array.isArray(event?.target?.imageAssets) ? event.target.imageAssets : [];
+  return assets.length ? assets : (eventImageUrl(event) ? [{ originalUrl: eventImageUrl(event), status: "remote" }] : []);
+}
+
+const imageBlobCache = new Map();
+const imageObjectUrlCache = new Map();
+function openExplorerImageDb() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open("EventExplorerImageAssets", 1);
+    request.onupgradeneeded = () => { if (!request.result.objectStoreNames.contains("images")) request.result.createObjectStore("images", { keyPath: "assetId" }); };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("Image database unavailable"));
+  });
+}
+async function getStoredImageBlob(assetId) {
+  if (!assetId) return null;
+  if (imageBlobCache.has(assetId)) return imageBlobCache.get(assetId);
+  const db = await openExplorerImageDb();
+  try {
+    const record = await new Promise((resolve, reject) => {
+      const tx = db.transaction("images", "readonly");
+      const request = tx.objectStore("images").get(assetId);
+      request.onsuccess = () => resolve(request.result || null); request.onerror = () => reject(request.error);
+    });
+    const blob = record?.blob || null;
+    if (blob) imageBlobCache.set(assetId, blob);
+    return blob;
+  } finally { db.close(); }
+}
+async function getStoredImageObjectUrl(assetId) {
+  if (imageObjectUrlCache.has(assetId)) return imageObjectUrlCache.get(assetId);
+  const blob = await getStoredImageBlob(assetId);
+  if (!blob) return "";
+  const objectUrl = URL.createObjectURL(blob);
+  imageObjectUrlCache.set(assetId, objectUrl);
+  return objectUrl;
 }
 
 const IMAGE_EXTENSIONS = {
@@ -292,11 +386,13 @@ function downloadBlob(blob, filename) {
 }
 
 async function saveOneImage(event) {
-  const url = eventImageUrl(event);
+  const asset = eventImageAssets(event).find(item => item.status === "saved") || eventImageAssets(event)[0];
+  const url = asset?.originalUrl || eventImageUrl(event);
   if (!url) return;
   try {
-    const blob = await fetchImageBlob(url);
-    downloadBlob(blob, imageFilename(event, blob, url));
+    const blob = asset?.assetId ? await getStoredImageBlob(asset.assetId) : null;
+    const finalBlob = blob || await fetchImageBlob(url);
+    downloadBlob(finalBlob, imageFilename(event, finalBlob, url));
     statusEl.textContent = "Image saved.";
   } catch (error) {
     statusEl.textContent = `Image save failed: ${error.message}`;
@@ -396,41 +492,58 @@ window.addEventListener("blur", hideZoom);
 function buildImageCell(event) {
   const td = document.createElement("td");
   td.className = "imageCell";
-  const url = eventImageUrl(event);
-  if (!url) return td;
-
-  const wrap = document.createElement("div");
-  wrap.className = "thumbWrap";
-
-  const img = new Image();
-  img.className = "thumb";
-  img.loading = "lazy";
-  img.referrerPolicy = "no-referrer";
-  img.alt = "";
-  img.src = url;
-  img.addEventListener("error", () => img.classList.add("broken"));
-  img.addEventListener("mouseenter", mouseEvent => showZoom(url, mouseEvent));
-  img.addEventListener("mousemove", moveZoom);
-  img.addEventListener("mouseleave", hideZoom);
-  img.addEventListener("dblclick", mouseEvent => {
-    mouseEvent.stopPropagation();
-    window.open(url, "_blank", "noopener");
-  });
-
-  const saveBtn = document.createElement("button");
-  saveBtn.type = "button";
-  saveBtn.className = "imgSave";
-  saveBtn.textContent = "\u2913";
-  saveBtn.title = "Save image";
-  saveBtn.addEventListener("click", clickEvent => {
-    clickEvent.stopPropagation();
-    saveOneImage(event);
-  });
-
-  wrap.append(img, saveBtn);
-  td.appendChild(wrap);
+  const assets = eventImageAssets(event);
+  if (!assets.length) return td;
+  const gallery = document.createElement("div");
+  gallery.className = "thumbGallery";
+  td.appendChild(gallery);
+  for (const asset of assets) {
+    if (asset.status === "failed") continue;
+    const wrap = document.createElement("div");
+    wrap.className = "thumbWrap";
+    const img = new Image();
+    img.className = "thumb";
+    img.loading = "lazy";
+    img.alt = "";
+    img.title = asset.originalUrl || "Captured image";
+    let displayUrl = asset.originalUrl || "";
+    const attachImage = async () => {
+      if (asset.assetId && asset.status === "saved") {
+        try {
+          displayUrl = await getStoredImageObjectUrl(asset.assetId);
+          if (!displayUrl) img.classList.add("broken");
+        } catch (_) { img.classList.add("broken"); }
+      }
+      if (displayUrl) img.src = displayUrl;
+      else img.classList.add("broken");
+    };
+    img.addEventListener("error", () => img.classList.add("broken"));
+    img.addEventListener("mouseenter", mouseEvent => { if (displayUrl) showZoom(displayUrl, mouseEvent); });
+    img.addEventListener("mousemove", moveZoom);
+    img.addEventListener("mouseleave", hideZoom);
+    img.addEventListener("dblclick", mouseEvent => {
+      mouseEvent.stopPropagation();
+      if (displayUrl.startsWith("blob:")) window.open(displayUrl, "_blank", "noopener");
+      else if (displayUrl) window.open(displayUrl, "_blank", "noopener");
+    });
+    const saveBtn = document.createElement("button");
+    saveBtn.type = "button"; saveBtn.className = "imgSave"; saveBtn.textContent = "\u2913"; saveBtn.title = "Save image";
+    saveBtn.addEventListener("click", async clickEvent => {
+      clickEvent.stopPropagation();
+      try {
+        const blob = asset.assetId ? await getStoredImageBlob(asset.assetId) : null;
+        const finalBlob = blob || (asset.originalUrl ? await fetchImageBlob(asset.originalUrl) : null);
+        if (finalBlob) downloadBlob(finalBlob, imageFilename(event, finalBlob, asset.originalUrl));
+      } catch (error) { statusEl.textContent = `Image save failed: ${error.message}`; }
+    });
+    wrap.append(img, saveBtn);
+    gallery.appendChild(wrap);
+    void attachImage();
+  }
+  if (!gallery.children.length) td.textContent = "(image capture failed)";
   return td;
 }
+
 function formatEventDetails(event) {
   const { target, ...rest } = event || {};
   const { text, ...targetRest } = target || {};
@@ -475,6 +588,156 @@ function selectEventFromClick(event, visible, mouseEvent) {
   //detailsEl.textContent = JSON.stringify(event, null, 2);
 }
 
+const EDITABLE_FIELDS = ["type", "selector", "pageUrl", "pageTitle", "timestamp", "localTimestamp", "tabId", "target.text", "target.selector", "target.tag"];
+
+function eventEditText(event) {
+  const values = {
+    type: event.type, selector: event.selector, pageUrl: event.pageUrl, pageTitle: event.pageTitle,
+    timestamp: event.timestamp, localTimestamp: event.localTimestamp, tabId: event.tabId,
+    "target.text": event.target?.text, "target.selector": event.target?.selector || event.relativeSelector,
+    "target.tag": event.target?.tag || event.tagName
+  };
+  return EDITABLE_FIELDS.map(field => `${field}\n${String(values[field] ?? "")}`).join("\n");
+}
+
+function parseEventEditText(text) {
+  const headers = new Map(EDITABLE_FIELDS.map(field => [field.toLowerCase(), field]));
+  const lines = String(text).replace(/\r/g, "").split("\n");
+  const patch = {};
+  let current = null;
+  let chunks = [];
+  const flush = () => {
+    if (!current) return;
+    const value = chunks.join("\n");
+    if (current.startsWith("target.")) {
+      patch.target ||= {};
+      patch.target[current.slice(7)] = value;
+    } else patch[current] = value;
+  };
+  for (const line of lines) {
+    const key = headers.get(line.trim().toLowerCase());
+    if (key) { flush(); current = key; chunks = []; }
+    else if (current) chunks.push(line);
+  }
+  flush();
+  return patch;
+}
+
+function makeRowEditor(event, textCell, row) {
+  const originalText = eventEditText(event);
+  const wrap = document.createElement("div");
+  wrap.className = "textCellWrap";
+  const editBtn = document.createElement("button");
+  editBtn.type = "button";
+  editBtn.className = "rowEditBtn";
+  editBtn.textContent = "Edit";
+  editBtn.title = "Edit this event record";
+  const display = document.createElement("div");
+  display.className = "cellClamp";
+  display.textContent = eventDisplayText(event);
+  const editor = document.createElement("div");
+  editor.className = "rowEditor";
+  editor.hidden = true;
+  const area = document.createElement("textarea");
+  area.className = "rowEditArea";
+  area.value = originalText;
+  const actions = document.createElement("div");
+  actions.className = "rowEditActions";
+  const save = document.createElement("button");
+  save.type = "button"; save.textContent = "Save";
+  const cancel = document.createElement("button");
+  cancel.type = "button"; cancel.textContent = "Cancel";
+  actions.append(save, cancel);
+  editor.append(area, actions);
+  wrap.append(editBtn, display, editor);
+  textCell.append(wrap);
+
+  const stop = callback => mouseEvent => { mouseEvent.stopPropagation(); callback(mouseEvent); };
+  editBtn.addEventListener("click", stop(() => {
+    area.value = eventEditText(event);
+    display.hidden = true; editBtn.hidden = true; editor.hidden = false;
+    area.focus();
+  }));
+  cancel.addEventListener("click", stop(() => {
+    area.value = eventEditText(event);
+    editor.hidden = true; display.hidden = false; editBtn.hidden = false;
+  }));
+  save.addEventListener("click", stop(async () => {
+    const patch = parseEventEditText(area.value);
+    if (!Object.keys(patch).length) {
+      editor.hidden = true; display.hidden = false; editBtn.hidden = false;
+      statusEl.textContent = "No recognized field headers found; nothing was saved.";
+      return;
+    }
+    save.disabled = cancel.disabled = true;
+    const pendingKeys = [];
+    if (!String(event.id || "").startsWith("domidx:")) {
+      const oldKey = storageDayKeyForTimestamp(event.timestamp);
+      const newKey = patch.timestamp !== undefined ? storageDayKeyForTimestamp(patch.timestamp) : oldKey;
+      for (const key of new Set([oldKey, newKey].filter(Boolean))) {
+        pendingLocalEditStorageKeys.add(key);
+        pendingKeys.push(key);
+      }
+    }
+    try {
+      const result = await send("EVENT_EXPLORER_UPDATE_EVENT", {
+        id: event.id, account: event.account || "", timestamp: event.timestamp || "", patch
+      });
+      if (!result?.ok) throw new Error(result?.error || "Save failed.");
+      // Chrome emits onChanged for the storage write. Keep the matching keys marked
+      // until that notification is consumed, with a timeout as a safety cleanup.
+      if (pendingKeys.length) setTimeout(() => pendingKeys.forEach(key => pendingLocalEditStorageKeys.delete(key)), 5000);
+      const updated = result.record || {};
+      Object.assign(event, updated);
+      if (patch.target) {
+        event.target = { ...(event.target || {}), ...patch.target };
+        if (patch.target.tag !== undefined) event.tagName = patch.target.tag;
+        if (patch.target.selector !== undefined) event.relativeSelector = patch.target.selector;
+      }
+      if (patch.selector !== undefined) event.selector = patch.selector;
+      if (patch.type !== undefined) event.type = patch.type;
+      if (patch.pageUrl !== undefined) event.pageUrl = patch.pageUrl;
+      if (patch.pageTitle !== undefined) event.pageTitle = patch.pageTitle;
+      if (patch.timestamp !== undefined) event.timestamp = patch.timestamp;
+      if (patch.localTimestamp !== undefined) event.localTimestamp = patch.localTimestamp;
+      if (patch.tabId !== undefined) event.tabId = patch.tabId;
+      display.textContent = eventDisplayText(event);
+      display.title = display.textContent;
+      const date = event.timestamp ? new Date(event.timestamp) : null;
+      const validDate = date && !Number.isNaN(date.getTime());
+      const utcTime = validDate ? date.toISOString().replace("T", " ").slice(0, 19).replace(/-/g, "") : "";
+      const rowValues = [utcTime, event.localTimestamp || "n/a", event.account || "", event.source || "", event.type || "",
+        event.selector || "", event.tagName || event.target?.tag || "", event.idAttribute || event.target?.id || "",
+        event.className || event.target?.className || "", event.depth == null ? "" : String(event.depth), event.groupId || ""];
+      rowValues.forEach((value, index) => {
+        if (row.cells[index]) { row.cells[index].textContent = value; row.cells[index].title = value; }
+      });
+      const pageUrlCell = row.querySelector('[data-col="pageUrl"]');
+      if (pageUrlCell) { pageUrlCell.textContent = event.pageUrl || ""; pageUrlCell.title = event.pageUrl || ""; }
+      area.value = eventEditText(event);
+      editor.hidden = true; display.hidden = false; editBtn.hidden = false;
+      if (selectedId === event.id) detailsEl.textContent = formatEventDetails(event);
+      statusEl.textContent = "Event updated.";
+    } catch (error) {
+      pendingKeys.forEach(key => pendingLocalEditStorageKeys.delete(key));
+      statusEl.textContent = `Save failed: ${error.message}`;
+    } finally {
+      save.disabled = cancel.disabled = false;
+    }
+  }));
+}
+
+function syncSelectionUI() {
+  for (const tr of rowsEl.rows) {
+    const key = tr.dataset.selectionKey;
+    const isMulti = key != null && selectedEventIds.has(key);
+    const isSelected = selectedId != null && tr.dataset.eventId === String(selectedId);
+    tr.classList.toggle("multi-selected", isMulti);
+    tr.classList.toggle("selected", isSelected);
+  }
+  updateSelectionControls();
+}
+
 function render() {
   hideZoom();
   updateSearchModeControls();
@@ -496,8 +759,11 @@ function render() {
   let activeRow = null;
   for (const event of visible) {
     const tr = document.createElement("tr");
+    const selectionKey = eventSelectionKey(event);
+    tr.dataset.eventId = String(event.id ?? "");
+    tr.dataset.selectionKey = selectionKey;
     if (event.id === selectedId) tr.classList.add("selected");
-    if (selectedEventIds.has(eventSelectionKey(event))) tr.classList.add("multi-selected");
+    if (selectedEventIds.has(selectionKey)) tr.classList.add("multi-selected");
     if (event.id === activeGoTimeId) {
       tr.classList.add("go-time-target");
       activeRow = tr;
@@ -519,7 +785,7 @@ function render() {
     const values = [time, localts, event.account || "", event.source || "", event.type || "",
       event.selector || "", event.tagName || event.target?.tag || "", event.idAttribute || event.target?.id || "",
       event.className || event.target?.className || "", event.depth == null ? "" : String(event.depth),
-      event.groupId || "", eventDisplayText(event)];
+      event.groupId || "", event.pageUrl || "", eventDisplayText(event)];
 
     //jcxn:  each item only on a single line, exceeding part is truncated,
    if (0) values.forEach(value => {
@@ -529,30 +795,32 @@ function render() {
       tr.appendChild(td);
     });
     
-        values.forEach((value, i) => {
+    const rowColumnKeys = ["timestamp", "localTimestamp", "account", "source", "type", "selector", "tag", "id", "class", "depth", "groupId", "pageUrl", "text"];
+    values.forEach((value, i) => {
       const td = document.createElement("td");
+      td.dataset.col = rowColumnKeys[i];
       td.title = value;
-      if (i === 11) {                              // Text column
-        const box = document.createElement("div");
-        box.className = "cellClamp";
-        box.textContent = value;
-        td.appendChild(box);
+      if (i === 12) {                             // Text column + row-local editor
+        makeRowEditor(event, td, tr);
       } else {
         td.textContent = value;
       }
       tr.appendChild(td);
     });
     
-    
-    tr.appendChild(buildImageCell(event));
+    const imageCell = buildImageCell(event);
+    imageCell.dataset.col = "image";
+    tr.appendChild(imageCell);
 
     tr.addEventListener("click", mouseEvent => {
-      selectEventFromClick(event, visible, mouseEvent);
-      render();
+      selectEventFromClick(event, visible, mouseEvent);   // also updates detailsEl
+      syncSelectionUI();                                   // restyle rows only; no full render()
     });
     rowsEl.appendChild(tr);
   }
 
+  // New row cells must inherit the persisted visibility and widths after every render.
+  applyColumnSettings();
   emptyEl.hidden = visible.length > 0;
   countEl.textContent = `${visible.length} / ${allEvents.length} events`;
   if (selectedId && !visible.some(e => e.id === selectedId)) {
@@ -677,13 +945,14 @@ async function loadEventsForCurrentRange() {
           id: `domidx:${record.id}`,
           account: "IndexedDB",
           source: "DOM_INDEX",
-          type: "DOM_INDEX",
+          type: record.type || "DOM_INDEX",
+          tabId: record.tabId ?? null,
           selector: record.selector || "",
           relativeSelector: record.relativeSelector || "",
           groupId: record.groupId || "",
           depth: Number(record.depth) || 0,
           timestamp: validDate ? date.toISOString() : "",
-          localTimestamp: validDate ? formatTimestampInput(date) : "n/a",
+          localTimestamp: record.localTimestamp || (validDate ? formatTimestampInput(date) : "n/a"),
           pageUrl: record.pageUrl || "",
           pageTitle: record.pageTitle || "",
           tagName: record.tagName || "",
@@ -707,6 +976,8 @@ async function loadEventsForCurrentRange() {
 }
 
 async function loadState() {
+  await loadColumnSettings();
+  await loadLeftPaneSettings();
   // 1. Restore From/To first
   try {
     const saved = await chrome.storage.local.get(FILTERS_KEY);
@@ -856,6 +1127,99 @@ deleteSelectedBtn.addEventListener("click", async () => {
   }
 });
 
+// Minimal ZIP writer using the ZIP "store" method (no compression). It avoids
+// a third-party dependency and keeps original image bytes unchanged.
+const ZIP_CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1); table[n] = c >>> 0; }
+  return table;
+})();
+function zipCrc32(bytes) { let crc = 0xffffffff; for (const byte of bytes) crc = ZIP_CRC_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8); return (crc ^ 0xffffffff) >>> 0; }
+function zipDosDateTime(date) {
+  const year = Math.max(1980, date.getFullYear());
+  return { time: (date.getHours() << 11) | (date.getMinutes() << 5) | Math.floor(date.getSeconds() / 2), date: ((year - 1980) << 9) | ((date.getMonth() + 1) << 5) | date.getDate() };
+}
+function makeZipBlob(entries) {
+  const encoder = new TextEncoder();
+  const chunks = []; const central = []; let offset = 0;
+  const stamp = zipDosDateTime(new Date());
+  for (const entry of entries) {
+    const name = encoder.encode(entry.name);
+    const data = entry.data instanceof Uint8Array ? entry.data : new Uint8Array(entry.data);
+    const crc = zipCrc32(data);
+    const local = new Uint8Array(30 + name.length); const lv = new DataView(local.buffer);
+    lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true);
+    lv.setUint16(8, 0, true); lv.setUint16(10, stamp.time, true); lv.setUint16(12, stamp.date, true);
+    lv.setUint32(14, crc, true); lv.setUint32(18, data.length, true); lv.setUint32(22, data.length, true);
+    lv.setUint16(26, name.length, true); lv.setUint16(28, 0, true); local.set(name, 30);
+    chunks.push(local, data);
+    const cd = new Uint8Array(46 + name.length); const cv = new DataView(cd.buffer);
+    cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true); cv.setUint16(10, 0, true); cv.setUint16(12, stamp.time, true); cv.setUint16(14, stamp.date, true);
+    cv.setUint32(16, crc, true); cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true);
+    cv.setUint16(28, name.length, true); cv.setUint16(30, 0, true); cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true); cv.setUint16(36, 0, true); cv.setUint32(38, 0, true); cv.setUint32(42, offset, true); cd.set(name, 46);
+    central.push(cd); offset += local.length + data.length;
+  }
+  const centralSize = central.reduce((sum, item) => sum + item.length, 0);
+  const end = new Uint8Array(22); const ev = new DataView(end.buffer);
+  ev.setUint32(0, 0x06054b50, true); ev.setUint16(4, 0, true); ev.setUint16(6, 0, true);
+  ev.setUint16(8, entries.length, true); ev.setUint16(10, entries.length, true);
+  ev.setUint32(12, centralSize, true); ev.setUint32(16, offset, true); ev.setUint16(20, 0, true);
+  return new Blob([...chunks, ...central, end], { type: "application/zip" });
+}
+function urlFolderName(url) {
+  let host = "unknown"; let path = "image";
+  try { const parsed = new URL(url); host = parsed.hostname.replace(/[^a-z0-9.-]/gi, "_").replace(/\./g, "_"); path = (parsed.pathname.split("/").filter(Boolean).pop() || "image").replace(/[^a-z0-9._-]/gi, "_").slice(0, 36); } catch (_) {}
+  let hash = 2166136261; for (let i = 0; i < url.length; i++) { hash ^= url.charCodeAt(i); hash = Math.imul(hash, 16777619); }
+  return `${host}_${path}_${(hash >>> 0).toString(16).padStart(8, "0")}`.slice(0, 100);
+}
+function imageFileName(url, mimeType) {
+  let name = "image";
+  try { name = decodeURIComponent(new URL(url).pathname.split("/").pop() || "image"); } catch (_) {}
+  name = name.replace(/[\\/:*?"<>|\x00-\x1f]/g, "_").slice(0, 100) || "image";
+  if (!/\.[a-z0-9]{2,5}$/i.test(name)) {
+    const ext = ({"image/jpeg":"jpg", "image/png":"png", "image/gif":"gif", "image/webp":"webp", "image/avif":"avif", "image/svg+xml":"svg", "image/bmp":"bmp"})[mimeType] || "img";
+    name += `.${ext}`;
+  }
+  return name;
+}
+async function exportImagesZip() {
+  const events = getVisibleEvents();
+  const byUrl = new Map();
+  for (const event of events) for (const asset of eventImageAssets(event)) {
+    if (asset?.originalUrl && asset.assetId && asset.status === "saved" && !byUrl.has(asset.originalUrl)) {
+      byUrl.set(asset.originalUrl, { ...asset, eventIds: [] });
+    }
+    if (asset?.originalUrl && byUrl.has(asset.originalUrl)) byUrl.get(asset.originalUrl).eventIds.push(event.id ?? null);
+  }
+  if (!byUrl.size) { statusEl.textContent = "No successfully captured offline images in the current filtered events."; return; }
+  exportImagesBtn.disabled = true;
+  const entries = []; const manifest = { format: "event-explorer-images", version: 1, exportedAt: new Date().toISOString(), images: [] };
+  let added = 0, failed = 0;
+  try {
+    for (const [url, asset] of byUrl) {
+      try {
+        const blob = await getStoredImageBlob(asset.assetId);
+        if (!blob) throw new Error("Stored image blob not found");
+        const folder = urlFolderName(url); const filename = imageFileName(url, asset.mimeType || blob.type);
+        entries.push({ name: `${folder}/${filename}`, data: new Uint8Array(await blob.arrayBuffer()) });
+        manifest.images.push({ folder, filename, originalUrl: url, mimeType: asset.mimeType || blob.type, size: blob.size, eventIds: [...new Set(asset.eventIds)] });
+        added++;
+      } catch (error) { failed++; manifest.images.push({ originalUrl: url, status: "failed", error: String(error.message || error) }); }
+      statusEl.textContent = `Preparing image ZIP... ${added + failed} / ${byUrl.size}`;
+    }
+    entries.push({ name: "manifest.json", data: new TextEncoder().encode(JSON.stringify(manifest, null, 2)) });
+    const zip = makeZipBlob(entries);
+    const now = new Date(); const pad = n => String(n).padStart(2, "0");
+    const filename = `EE_Images_${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}.zip`;
+    downloadBlob(zip, filename);
+    statusEl.textContent = `Exported ${added} image(s)${failed ? `; ${failed} failed` : ""} to ${filename}.`;
+  } catch (error) { statusEl.textContent = `Image ZIP export failed: ${error.message}`; }
+  finally { exportImagesBtn.disabled = false; }
+}
+exportImagesBtn.addEventListener("click", exportImagesZip);
+
 document.getElementById("exportBtn").addEventListener("click", async () => {
   const config = configText.value;
   const payload = {
@@ -974,6 +1338,280 @@ document.getElementById("goTimeBtn").addEventListener("click", goToNearestTime);
 document.getElementById("prevTimeBtn").addEventListener("click", () => navigateGoTime(-1));
 document.getElementById("nextTimeBtn").addEventListener("click", () => navigateGoTime(1));
 
+const COLUMN_SETTINGS_KEY = "eventExplorer.columns.v1";
+const COLUMN_DEFS = [
+  ["timestamp", "Timestamp (UTC)"], ["localTimestamp", "LocalTS"], ["account", "Account"],
+  ["source", "Source"], ["type", "Type"], ["selector", "Selector"], ["tag", "Tag"],
+  ["id", "ID"], ["class", "Class"], ["depth", "Depth"], ["groupId", "Group"],
+  ["pageUrl", "URL"], ["text", "Text"], ["image", "Image"]
+];
+let columnSettings = { visible: {}, widths: {} };
+let columnMenuEl = null;
+
+function applyColumnSettings() {
+  for (const [key] of COLUMN_DEFS) {
+    const visible = columnSettings.visible[key] !== false;
+    document.querySelectorAll(`[data-col="${key}"]`).forEach(el => {
+      el.style.display = visible ? "" : "none";
+      const width = Number(columnSettings.widths[key]);
+      if (Number.isFinite(width) && width >= 40 && width <= 1200) el.style.width = `${width}px`;
+    });
+  }
+}
+
+async function saveColumnSettings() {
+  try { await chrome.storage.local.set({ [COLUMN_SETTINGS_KEY]: columnSettings }); }
+  catch (error) { statusEl.textContent = `Could not save column settings: ${error.message}`; }
+}
+
+async function loadColumnSettings() {
+  try {
+    const saved = await chrome.storage.local.get(COLUMN_SETTINGS_KEY);
+    const value = saved[COLUMN_SETTINGS_KEY];
+    if (value && typeof value === "object") {
+      columnSettings = {
+        visible: value.visible && typeof value.visible === "object" ? value.visible : {},
+        widths: value.widths && typeof value.widths === "object" ? value.widths : {}
+      };
+    }
+  } catch (_) {}
+  applyColumnSettings();
+}
+
+function closeColumnMenu() {
+  if (columnMenuEl) columnMenuEl.hidden = true;
+}
+
+function openColumnMenu(x, y) {
+  if (!columnMenuEl) {
+    columnMenuEl = document.createElement("div");
+    columnMenuEl.id = "columnMenu";
+    columnMenuEl.hidden = true;
+    const heading = document.createElement("div");
+    heading.textContent = "Visible columns";
+    heading.style.fontWeight = "bold";
+    heading.style.marginBottom = "5px";
+    columnMenuEl.appendChild(heading);
+    for (const [key, label] of COLUMN_DEFS) {
+      const item = document.createElement("label");
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.dataset.colToggle = key;
+      cb.addEventListener("change", async () => {
+        columnSettings.visible[key] = cb.checked;
+        applyColumnSettings();
+        await saveColumnSettings();
+      });
+      const span = document.createElement("span");
+      span.textContent = label;
+      item.append(cb, span);
+      columnMenuEl.appendChild(item);
+    }
+    const hint = document.createElement("div");
+    hint.className = "columnMenuHint";
+    hint.textContent = "Drag a header's right edge to resize. Settings are saved automatically.";
+    columnMenuEl.appendChild(hint);
+    document.body.appendChild(columnMenuEl);
+  }
+  columnMenuEl.querySelectorAll("input[data-col-toggle]").forEach(cb => {
+    const key = cb.dataset.colToggle;
+    cb.checked = columnSettings.visible[key] !== false;
+  });
+  columnMenuEl.hidden = false;
+  const rect = columnMenuEl.getBoundingClientRect();
+  columnMenuEl.style.left = `${Math.max(4, Math.min(x, window.innerWidth - rect.width - 4))}px`;
+  columnMenuEl.style.top = `${Math.max(4, Math.min(y, window.innerHeight - rect.height - 4))}px`;
+}
+
+function installColumnControls() {
+  document.querySelectorAll("thead th[data-col]").forEach(th => {
+    th.style.position = "sticky";
+    const handle = document.createElement("span");
+    handle.className = "columnResizeHandle";
+    handle.title = "Drag to resize this column";
+    handle.addEventListener("click", ev => ev.stopPropagation());
+    handle.addEventListener("pointerdown", ev => {
+      ev.preventDefault(); ev.stopPropagation();
+      const key = th.dataset.col;
+      const startX = ev.clientX;
+      const startWidth = th.getBoundingClientRect().width;
+      handle.setPointerCapture?.(ev.pointerId);
+      const move = moveEvent => {
+        const width = Math.max(40, Math.min(1200, Math.round(startWidth + moveEvent.clientX - startX)));
+        columnSettings.widths[key] = width;
+        document.querySelectorAll(`[data-col="${key}"]`).forEach(el => { el.style.width = `${width}px`; });
+      };
+      const up = async () => {
+        handle.removeEventListener("pointermove", move);
+        handle.removeEventListener("pointerup", up);
+        handle.removeEventListener("pointercancel", up);
+        await saveColumnSettings();
+      };
+      handle.addEventListener("pointermove", move);
+      handle.addEventListener("pointerup", up);
+      handle.addEventListener("pointercancel", up);
+    });
+    th.appendChild(handle);
+    th.addEventListener("contextmenu", ev => {
+      ev.preventDefault();
+      openColumnMenu(ev.clientX, ev.clientY);
+    });
+  });
+  document.addEventListener("click", ev => {
+    if (columnMenuEl && !columnMenuEl.contains(ev.target)) closeColumnMenu();
+  });
+  document.addEventListener("keydown", ev => { if (ev.key === "Escape") closeColumnMenu(); });
+  window.addEventListener("blur", closeColumnMenu);
+}
+
+installColumnControls();
+
+// ---- Left pane: tabs, "Search in" checkboxes and the draggable splitter -------------------------
+const LEFT_PANE_KEY = "eventExplorer.leftPane.v1";
+const LEFT_PANE_DEFAULT_WIDTH = 300;
+const LEFT_PANE_MIN_WIDTH = 180;
+const leftPaneEl = document.getElementById("leftPane");
+const splitterEl = document.getElementById("paneSplitter");
+const mainEl = document.querySelector(".main");
+const searchInTabLabelEl = document.getElementById("searchInTabLabel");
+const searchInHintEl = document.getElementById("searchInHint");
+const leftTabInputs = [document.getElementById("leftTab1"), document.getElementById("leftTab2")];
+const searchFieldBoxes = new Map();   // key -> checkbox
+let leftPaneWidth = LEFT_PANE_DEFAULT_WIDTH;
+
+function clampLeftPaneWidth(width) {
+  const max = Math.max(LEFT_PANE_MIN_WIDTH, Math.floor(mainEl.clientWidth * 0.7));
+  return Math.max(LEFT_PANE_MIN_WIDTH, Math.min(max, Math.round(width)));
+}
+
+function setLeftPaneWidth(width) {
+  leftPaneWidth = clampLeftPaneWidth(width);
+  leftPaneEl.style.setProperty("--pane-width", `${leftPaneWidth}px`);
+}
+
+async function saveLeftPaneSettings() {
+  try {
+    await chrome.storage.local.set({ [LEFT_PANE_KEY]: {
+      width: leftPaneWidth,
+      tab: leftTabInputs[1].checked ? 2 : 1
+    } });
+  } catch (_) {}
+}
+
+async function loadLeftPaneSettings() {
+  try {
+    const saved = (await chrome.storage.local.get(LEFT_PANE_KEY))[LEFT_PANE_KEY];
+    if (saved && typeof saved === "object") {
+      if (Number.isFinite(Number(saved.width))) setLeftPaneWidth(Number(saved.width));
+      if (saved.tab === 2) leftTabInputs[1].checked = true;
+    }
+  } catch (_) {}
+  try {
+    const saved = (await chrome.storage.local.get(SEARCH_FIELDS_KEY))[SEARCH_FIELDS_KEY];
+    if (saved && typeof saved === "object") {
+      searchFieldState = {};
+      for (const field of SEARCH_FIELDS) {
+        if (typeof saved[field.key] === "boolean") searchFieldState[field.key] = saved[field.key];
+      }
+      activeSearchFieldsCache = null;
+    }
+  } catch (_) {}
+  syncSearchFieldBoxes();
+}
+
+function syncSearchFieldBoxes() {
+  let on = 0;
+  for (const field of SEARCH_FIELDS) {
+    const isOn = isSearchFieldOn(field);
+    searchFieldBoxes.get(field.key).checked = isOn;
+    if (isOn) on++;
+  }
+  const total = SEARCH_FIELDS.length;
+  const differsFromDefault = SEARCH_FIELDS.some(field => isSearchFieldOn(field) !== field.def);
+  searchInTabLabelEl.textContent = differsFromDefault ? `Search in (${on}/${total})` : "Search in";
+  searchInHintEl.textContent = on === 0
+    ? "Nothing ticked: searching all fields."
+    : differsFromDefault ? `Searching ${on} of ${total} fields.` : "Default selection.";
+}
+
+async function onSearchFieldsChanged() {
+  activeSearchFieldsCache = null;
+  syncSearchFieldBoxes();
+  try { await chrome.storage.local.set({ [SEARCH_FIELDS_KEY]: searchFieldState }); } catch (_) {}
+  if (!searchEl.value) return;       // nothing to re-run
+  clearTimeout(searchTimer);
+  clearEventSelection();
+  activeGoTimeId = null;
+  goTimeMatches = [];
+  goTimeIndex = -1;
+  goTimeStatusEl.textContent = "";
+  render();
+}
+
+function buildSearchInPanel() {
+  for (const field of SEARCH_FIELDS) {
+    const label = document.createElement("label");
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = field.def;
+    cb.addEventListener("change", () => {
+      searchFieldState[field.key] = cb.checked;
+      onSearchFieldsChanged();
+    });
+    const span = document.createElement("span");
+    span.textContent = field.label;
+    label.append(cb, span);
+    document.getElementById(field.group === "col" ? "searchInColumns" : "searchInExtras").appendChild(label);
+    searchFieldBoxes.set(field.key, cb);
+  }
+  const setAll = value => {
+    searchFieldState = {};
+    for (const field of SEARCH_FIELDS) searchFieldState[field.key] = value;
+    onSearchFieldsChanged();
+  };
+  document.getElementById("searchInAllBtn").addEventListener("click", () => setAll(true));
+  document.getElementById("searchInNoneBtn").addEventListener("click", () => setAll(false));
+  document.getElementById("searchInResetBtn").addEventListener("click", () => {
+    searchFieldState = {};
+    onSearchFieldsChanged();
+  });
+  syncSearchFieldBoxes();
+}
+
+function installLeftPane() {
+  buildSearchInPanel();
+  leftTabInputs.forEach(input => input.addEventListener("change", saveLeftPaneSettings));
+
+  splitterEl.addEventListener("pointerdown", ev => {
+    ev.preventDefault();
+    const startX = ev.clientX;
+    const startWidth = leftPaneEl.getBoundingClientRect().width;
+    splitterEl.setPointerCapture?.(ev.pointerId);
+    document.body.classList.add("resizingPane");
+    const move = moveEvent => setLeftPaneWidth(startWidth + moveEvent.clientX - startX);
+    const up = () => {
+      splitterEl.removeEventListener("pointermove", move);
+      splitterEl.removeEventListener("pointerup", up);
+      splitterEl.removeEventListener("pointercancel", up);
+      document.body.classList.remove("resizingPane");
+      saveLeftPaneSettings();
+    };
+    splitterEl.addEventListener("pointermove", move);
+    splitterEl.addEventListener("pointerup", up);
+    splitterEl.addEventListener("pointercancel", up);
+  });
+  splitterEl.addEventListener("dblclick", () => { setLeftPaneWidth(LEFT_PANE_DEFAULT_WIDTH); saveLeftPaneSettings(); });
+  splitterEl.addEventListener("keydown", ev => {
+    if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+    ev.preventDefault();
+    setLeftPaneWidth(leftPaneWidth + (ev.key === "ArrowRight" ? 16 : -16));
+    saveLeftPaneSettings();
+  });
+  window.addEventListener("resize", () => setLeftPaneWidth(leftPaneWidth));
+}
+
+installLeftPane();
+
 document.querySelectorAll("thead th[data-sort]").forEach(th => {
   th.addEventListener("click", () => {
     const next = th.dataset.sort;
@@ -985,10 +1623,12 @@ document.querySelectorAll("thead th[data-sort]").forEach(th => {
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local" || suppressStorageRefresh) return;
-  const touchedDay = Object.keys(changes).some(k => k.startsWith(EVENTS_PREFIX) || k === EVENTS_KEY);
-  if (touchedDay) {
-    loadEventsForCurrentRange().then(() => render()).catch(() => {});
-  }
+  const touchedDayKeys = Object.keys(changes).filter(k => k.startsWith(EVENTS_PREFIX) || k === EVENTS_KEY);
+  if (!touchedDayKeys.length) return;
+  const isOnlyPendingRowEdit = touchedDayKeys.every(key => pendingLocalEditStorageKeys.has(key));
+  touchedDayKeys.forEach(key => pendingLocalEditStorageKeys.delete(key));
+  if (isOnlyPendingRowEdit) return;
+  loadEventsForCurrentRange().then(() => render()).catch(() => {});
 });
 
 

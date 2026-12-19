@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Event Explorer",
-  "version": "0.2.8",
+  "version": "0.3.1",
   "description": "Configurable webpage event logger with a Side Panel explorer.",
   "permissions": [
     "declarativeNetRequest",
@@ -10,7 +10,8 @@
     "tabs",
     "scripting",
     "activeTab",
-    "webNavigation"
+    "webNavigation",
+    "unlimitedStorage"
   ],
   "host_permissions": [
     "<all_urls>"

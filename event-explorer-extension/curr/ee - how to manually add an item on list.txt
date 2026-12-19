@@ -1,0 +1,37 @@
+(async () => {
+    const db = await new Promise((resolve, reject) => {
+        const req = indexedDB.open("EventExplorerIndex");
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+
+    const tx = db.transaction("ancestors", "readwrite");
+    const store = tx.objectStore("ancestors");
+
+    const item = {
+        text: "MANUALLY ADDED TEST ITEM",
+        selector: "body > div.test",
+        relativeSelector: "",
+        groupId: "manual-test",
+        tagName: "DIV",
+        idAttribute: "",
+        className: "test",
+        depth: 1,
+        pageUrl: location.href,
+        pageTitle: document.title,
+        indexedAt: Date.now()
+    };
+
+    const req = store.add(item);
+
+    req.onsuccess = () =>
+        console.log("Inserted item ID:", req.result);
+
+    req.onerror = () =>
+        console.error("Insert failed:", req.error);
+
+    tx.oncomplete = () => {
+        console.log("Transaction completed.");
+        db.close();
+    };
+})();

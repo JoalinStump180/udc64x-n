@@ -95,6 +95,7 @@
       <button id="clearSelectionBtn" type="button" disabled>Clear selection</button>
       <button id="saveImagesBtn" type="button" disabled>Save images (0)</button>
       <button id="exportBtn" type="button">Export</button>
+      <button id="exportImagesBtn" type="button">Export Images</button>
       <button id="selfTestBtn" type="button">Self-test</button>
 
       <input id="importFile" type="file" accept=".json,application/json" hidden>
@@ -131,23 +132,51 @@
   <img id="zoomPreview" alt="" hidden>
 
   <main class="main">
+    <aside class="leftPane" id="leftPane">
+      <input checked class="leftTabInput" id="leftTab1" name="leftPaneTab" type="radio">
+      <input class="leftTabInput" id="leftTab2" name="leftPaneTab" type="radio">
+      <div class="leftTabSwitch" role="tablist" aria-label="Left pane tabs">
+        <label for="leftTab1" role="tab">Details</label>
+        <label for="leftTab2" role="tab" id="searchInTabLabel">Search in</label>
+      </div>
+      <div class="leftTabPanels">
+        <section class="leftTabPanel" id="leftPanel1" role="tabpanel">
+          <pre id="details">Select an event row to inspect its full record.</pre>
+        </section>
+        <section class="leftTabPanel" id="leftPanel2" role="tabpanel">
+          <div class="searchInTools">
+            <button type="button" id="searchInAllBtn">All</button>
+            <button type="button" id="searchInNoneBtn">None</button>
+            <button type="button" id="searchInResetBtn" title="Back to the default selection">Default</button>
+          </div>
+          <div class="hint searchInHint" id="searchInHint"></div>
+          <div class="searchInGroupTitle">Columns</div>
+          <div id="searchInColumns" class="searchInList"></div>
+          <div class="searchInGroupTitle">Other fields</div>
+          <div id="searchInExtras" class="searchInList"></div>
+        </section>
+      </div>
+    </aside>
+    <div class="paneSplitter" id="paneSplitter" role="separator" aria-orientation="vertical"
+         aria-label="Resize left pane" tabindex="0" title="Drag to resize (double-click to reset)"></div>
     <div class="tableWrap">
       <table>
         <thead>
           <tr>
-            <th data-sort="timestamp">Timestamp (UTC)</th>
-            <th data-sort="localTimestamp">LocalTS (captured PC)</th>
-            <th data-sort="account">Account</th>
-            <th data-sort="source">Source</th>
-            <th data-sort="type">Type</th>
-            <th data-sort="selector">Selector</th>
-            <th>Tag</th>
-            <th>ID</th>
-            <th>Class</th>
-            <th data-sort="depth">Depth</th>
-            <th data-sort="groupId">Group</th>
-            <th>Text</th>
-            <th>Image</th>
+            <th data-col="timestamp" data-sort="timestamp">Timestamp (UTC)</th>
+            <th data-col="localTimestamp" data-sort="localTimestamp">LocalTS (captured PC)</th>
+            <th data-col="account" data-sort="account">Account</th>
+            <th data-col="source" data-sort="source">Source</th>
+            <th data-col="type" data-sort="type">Type</th>
+            <th data-col="selector" data-sort="selector">Selector</th>
+            <th data-col="tag">Tag</th>
+            <th data-col="id">ID</th>
+            <th data-col="class">Class</th>
+            <th data-col="depth" data-sort="depth">Depth</th>
+            <th data-col="groupId" data-sort="groupId">Group</th>
+            <th data-col="pageUrl">URL</th>
+            <th data-col="text">Text</th>
+            <th data-col="image">Image</th>
           </tr>
         </thead>
         <tbody id="eventRows"></tbody>
@@ -155,10 +184,6 @@
       <div id="emptyState" class="empty">No events yet. Configure a thisaccount value and a logdiv rule, then click a matching element in a webpage.</div>
     </div>
 
-    <aside class="inspector">
-      <div class="inspectorTitle">Event details</div>
-      <pre id="details">Select an event row to inspect its full record.</pre>
-    </aside>
   </main>
 
   <footer class="statusbar">
@@ -182,6 +207,7 @@
         <div><code>logdiv: ytd-account-item-renderer</code></div>
         <div><code>logdiv: div.message attr: id $account$target.id$target.text ; lasting_timeout:86400000</code></div>
         <div><code>logdiv: ytd-rich-item-renderer attr: image img#img</code></div>
+        <div><code>logdiv: .post-card attr: auto</code> — capture every image in the matched container for offline display.</div>
         <div><code>logdiv: div.message attr: text $target.text[0:30]\n$target.className</code></div>
         <div><code>msg: message</code></div>
         <div class="hint">lasting_timeout is milliseconds (ms). Use ID Macro Help for available event fields and examples.</div>

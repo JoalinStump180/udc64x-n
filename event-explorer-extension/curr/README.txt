@@ -24,6 +24,11 @@ Supported directives:
 - logdiv: CSS selector; clicks on the matching element or its descendants are logged.
   If the clicked element contains a thumbnail (img, video poster or CSS background image),
   its URL is saved as target.imageUrl and shown in the Image column of the Explorer.
+  - `attr: auto` captures every discoverable image URL inside the matched logdiv, fetches
+    the image bytes, stores them in the extension's IndexedDB image-assets database, and
+    displays all successfully captured images together in that event's Image cell.
+    This allows the captured images to remain viewable offline. Failed fetches are marked
+    in the event metadata and are not included as offline images.
 
 Blank lines and lines beginning with # are ignored.
 
@@ -44,6 +49,15 @@ text is shown as additional text. Unknown keywords show a default message.
 
 To add or change a keyword, edit KEYWORD_PROMPTS in background.js, then reload
 the extension from chrome://extensions (or edge://extensions).
+
+Image ZIP Export
+----------------
+The Explorer's Export Images button creates a timestamped ZIP using the currently visible
+filtered event set (date range, source, and search filters). Successfully captured offline
+images are placed in one folder per original URL. Folder names are URL-derived and mangled
+for filesystem safety; manifest.json maps each folder and filename back to its original URL
+and associated event IDs. The ZIP name uses the local PC timestamp:
+EE_Images_YYYYMMDD_HHMMSS.zip
 
 Import / Export
 ---------------
@@ -184,3 +198,38 @@ Event Explorer multi-selection and deletion
 - Changing search/source/date filters clears selection; sorting preserves it.
 - The delete operation is serialized with incoming event captures to avoid a
   stale daily-bucket write overwriting a concurrent capture.
+
+
+New in this merged build
+------------------------
+
+Advanced logdiv syntax:
+  logdiv: autotest1 a[href] 200 urlfilter: google chatgpt grok attr: text $target.text
+
+- autotest1 selects the largest ancestor container (walking upward from the matched
+  element) whose normalized text is within the supplied character limit.
+- urlfilter: accepts one or more whitespace-separated URL substrings. Matching is
+  case-insensitive and uses OR logic against the current page URL.
+- urlfliter: (the alternate spelling used in earlier configuration) is also accepted.
+- * means all page URLs and overrides any other terms in that urlfilter list.
+- attr: continues to introduce the existing semicolon-separated attribute options.
+
+Explorer table columns:
+- A URL column displays each event's pageUrl.
+- Right-click a table header to show/hide columns using checkboxes.
+- Drag a header's right edge to resize its column.
+- Column visibility and widths are saved in chrome.storage.local.
+- The row-local Edit / Save / Cancel editor from the row-local-editor baseline is
+  retained; saving updates the edited row rather than rebuilding the table.
+
+Left pane (0.3.0)
+-----------------
+The Event details view now lives in a tab ("Details") of a left pane. The second tab, "Search in",
+has one checkbox per table column plus a few extra fields; a row matches when the query is found
+in at least one ticked field. Timestamp and LocalTS are off by default so search behaves as before.
+Drag the splitter to resize the pane (double-click to reset, or use the arrow keys when it has focus).
+
+Row click (0.3.1)
+-----------------
+Clicking a row now only restyles the existing rows (syncSelectionUI) instead of rebuilding the whole
+table, so open row editors, scroll position and the Go-time scroll are left alone.
