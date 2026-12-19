@@ -1,0 +1,138 @@
+i feel curr prev next button is doing some unnecessary refreshing  ?
+Yes. I inspected the current explorer.js, and your suspicion is justified.
+
+The Prev/Next implementation is doing more work than necessary.
+
+The key issue is in navigateGoTime(direction):
+
+function navigateGoTime(direction) {
+  if (!goTimeMatches.length || goTimeIndex < 0) return;
+
+  const nextIndex = goTimeIndex + direction;
+  if (nextIndex < 0 || nextIndex >= goTimeMatches.length) {
+    // ...
+    return;
+  }
+
+  goTimeIndex = nextIndex;
+  const event = goTimeMatches[goTimeIndex];
+
+  activeGoTimeId = event.id;
+  selectedId = event.id;
+  detailsEl.textContent = JSON.stringify(event, null, 2);
+  goTimeStatusEl.textContent =
+    `Event ${goTimeIndex + 1} of ${goTimeMatches.length}`;
+
+  render();
+}
+
+The final render() is the important part.
+
+It means every Prev/Next click reconstructs the entire event table, even though the operation only changes which event is selected.
+
+What gets unnecessarily refreshed?
+The current render() does considerably more than highlighting the new target:
+
+Recalculates getVisibleEvents().
+
+Rebuilds the event table rows.
+
+Recreates every cell.
+
+Recreates image thumbnails and their event listeners.
+
+Reapplies column visibility and widths.
+
+Rechecks selection IDs.
+
+Updates selection controls.
+
+Calls scrollIntoView() for the active GoTime row.
+
+This is particularly wasteful when the table contains hundreds or thousands of events.
+
+What I recommend instead
+Use an incremental UI update.
+
+Operation
+
+Prev/Next should do it?
+
+Increment/decrement goTimeIndex
+
+Yes
+
+Update activeGoTimeId
+
+Yes
+
+Update selectedId
+
+Yes
+
+Update details pane
+
+Yes
+
+Update GoTime status
+
+Yes
+
+Remove old selected-row styling
+
+Yes
+
+Apply new selected-row styling
+
+Yes
+
+Scroll new target into view
+
+Yes
+
+Rebuild entire table
+
+No
+
+Recalculate search results
+
+No
+
+Recreate image thumbnails
+
+No
+
+Reload events from storage
+
+No
+
+You already have a useful function in your source:
+
+syncSelectionUI();
+
+It updates row selection classes without rebuilding the table.
+
+Proposed modification
+Replace the final render() in navigateGoTime() with:
+
+syncSelectionUI();
+
+const activeRow = [...rowsEl.rows].find(
+  tr => tr.dataset.eventId === String(event.id)
+);
+
+activeRow?.scrollIntoView({
+  block: "center",
+  behavior: "smooth"
+});
+
+This is illustrative; the actual row lookup should ideally use a maintained Map rather than scanning the table.
+
+My recommendation: Make Prev/Next purely navigation operations over the already-computed goTimeMatches array. They should not touch storage, filtering, sorting, or table construction.
+
+One further optimization: maintain an eventId ¡ú DOM row map when rendering initially. Then selecting the next event becomes approximately O(1), instead of scanning all rows.
+
+That would make GoTime navigation much smoother, especially with your large Event Explorer datasets. 
+explorer.js
+
+You¡¯re out of attachments for now. Start a free Plus trial for more, or try again tomorrow after 11:52?AM.
