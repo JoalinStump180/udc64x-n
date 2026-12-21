@@ -88,6 +88,12 @@
         <option value="OR">OR</option>
       </select>
 
+      <span class="hitNav">
+        <button id="prevHitBtn" type="button" title="Previous hit (Shift+F3)" aria-label="Previous hit" disabled>&#9664;</button>
+        <button id="nextHitBtn" type="button" title="Next hit (F3)" aria-label="Next hit" disabled>&#9654;</button>
+        <span id="hitStatus" role="status" aria-live="polite"></span>
+      </span>
+
       <button id="configBtn" type="button">Config</button>
       <button id="importBtn" type="button">Import</button>
       <button id="clearBtn" type="button" title="Clear existing logged events; Indexed DOM records are managed separately">Clear events</button>
@@ -137,13 +143,20 @@
       <input class="leftTabInput" id="leftTab2" name="leftPaneTab" type="radio">
       <div class="leftTabSwitch" role="tablist" aria-label="Left pane tabs">
         <label for="leftTab1" role="tab">Details</label>
-        <label for="leftTab2" role="tab" id="searchInTabLabel">Search in</label>
+        <label for="leftTab2" role="tab" id="searchInTabLabel">Search</label>
       </div>
       <div class="leftTabPanels">
         <section class="leftTabPanel" id="leftPanel1" role="tabpanel">
           <pre id="details">Select an event row to inspect its full record.</pre>
         </section>
         <section class="leftTabPanel" id="leftPanel2" role="tabpanel">
+          <div class="searchInGroupTitle searchInFirst">Options</div>
+          <div class="searchInList">
+            <label title="Keep rows that do not match visible (dimmed); matching rows are marked"><input type="checkbox" id="optShowNonHits"><span>Also show non-hit items</span></label>
+            <label title="Only consider rows that show an image; works even with an empty search box"><input type="checkbox" id="optImageOnly"><span>Search in items that have image only</span></label>
+            <label title="Mark the matching text in green, in the list and in the details tab"><input type="checkbox" id="optHighlight" checked><span>Highlight hits (list and details)</span></label>
+          </div>
+          <div class="searchInGroupTitle">Fields to search</div>
           <div class="searchInTools">
             <button type="button" id="searchInAllBtn">All</button>
             <button type="button" id="searchInNoneBtn">None</button>

@@ -4,7 +4,7 @@
 
   let rules = [];
   let account = "";
-  let messageMonitoringEnabled = false;
+  let messageFilters = [];   // parsed `msg:` lines; empty = page message logging is off
   let urlSettings = { enabled: true, showPrompt: true, blockNavigation: false, inPageSelectionEnabled: true };
   let keywordPrompts = {};
   const URL_SETTINGS_KEY = "eventExplorer.urlSettings";
@@ -189,7 +189,7 @@
   function parseConfig(source) {
     const parsed = [];
     let configuredAccount = "";
-    let configuredMessageMonitoring = false;
+    const configuredMessageFilters = [];
     const errors = [];
     String(source || "").split(/\r?\n/).forEach((raw, index) => {
       const line = raw.trim();
@@ -214,10 +214,13 @@
       }
 
       if (directive === "msg") {
-        if (value.toLowerCase() === "message") {
-          configuredMessageMonitoring = true;
-        } else {
-          errors.push({ line: index + 1, message: 'Expected "msg: message"' });
+        // msg: patt1 "two words" /re/i +required !excluded   (see msgpatterns.js); `msg: message` or `msg: *` = everything
+        const { filter, errors: patternErrors } = EEMsgPatterns.parseValue(value);
+        patternErrors.forEach(message => errors.push({ line: index + 1, message }));
+        if (filter.all || filter.any.length || filter.must.length) {
+          configuredMessageFilters.push(filter);
+        } else if (!patternErrors.length) {
+          errors.push({ line: index + 1, message: "msg: needs at least one pattern (use * to accept everything)" });
         }
         return;
       }
@@ -227,7 +230,7 @@
         return;
       }
 
-      // Grammar: logdiv: [autotest1] <selector> [maxText] [urlfilter: terms...] [attr: ...]
+      // Grammar: logdiv: [autotest1|autotest2] <selector> [maxText] [urlfilter: terms...] [attr: ...]
       // urlfliter is accepted as a backwards-compatible spelling of urlfilter.
       const attrMatch = value.match(/\s+attr\s*:\s*/i);
       const beforeAttr = (attrMatch ? value.slice(0, attrMatch.index) : value).trim();
@@ -238,15 +241,18 @@
       const urlFilters = urlFilterAll ? [] : urlTerms.map(term => term.toLowerCase());
       let selector = selectorSpec;
       let nearestMax = 0;
-      const autoMatch = selectorSpec.match(/^autotest1\s+(.+?)\s+(\d+)$/i);
+      let chainText = false;   // autotest2: text = clicked element + its ancestors, joined with "--"
+      const autoMatch = selectorSpec.match(/^autotest([12])\s+(.+?)\s+(\d+)$/i);
       if (autoMatch) {
-        selector = autoMatch[1].trim();
-        nearestMax = Number(autoMatch[2]);
+        chainText = autoMatch[1] === "2";
+        selector = autoMatch[2].trim();
+        nearestMax = Number(autoMatch[3]);
       }
       const rule = {
         directive,
         selector,
         nearestMax,
+        chainText,
         urlFilters,
         urlFilterAll,
         line: index + 1,
@@ -367,7 +373,7 @@
     return {
       rules: parsed,
       account: configuredAccount,
-      messageMonitoringEnabled: configuredMessageMonitoring,
+      messageFilters: configuredMessageFilters,
       errors
     };
   }
@@ -376,7 +382,7 @@
     const result = parseConfig(source);
     rules = result.rules;
     account = result.account;
-    messageMonitoringEnabled = result.messageMonitoringEnabled;
+    messageFilters = result.messageFilters;
   }
 
   function resolveImageUrl(raw) {
@@ -475,6 +481,38 @@
       } catch (_) {}
     }
     return [...urls];
+  }
+
+  // autotest2: "<own text>--<parent text>--<grandparent text>--..." starting at the matched element.
+  // Each level is the element's whole whitespace-collapsed innerText. Levels whose text equals the previous
+  // level's text (wrapper divs) are skipped. Climbing stops before body, after CHAIN_MAX_DEPTH levels,
+  // or before the total length would exceed `max` (the first level is always kept, trimmed to `max`).
+  const CHAIN_DELIM = "--";
+  const CHAIN_MAX_DEPTH = 30;
+  function ancestorChainText(start, max) {
+    const normalizedText = el => (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim();
+    const parts = [];
+    let total = 0;
+    let node = start;
+    let depth = 0;
+    while (node && node !== document.body && node !== document.documentElement && depth < CHAIN_MAX_DEPTH) {
+      depth++;
+      const text = normalizedText(node);
+      if (text && text !== parts[parts.length - 1]) {
+        if (!parts.length) {
+          const first = text.slice(0, max);
+          parts.push(first);
+          total = first.length;
+        } else {
+          const added = CHAIN_DELIM.length + text.length;
+          if (total + added > max) break;       // ancestors only get longer, so stop here
+          parts.push(text);
+          total += added;
+        }
+      }
+      node = node.parentElement;
+    }
+    return parts.join(CHAIN_DELIM);
   }
 
   function nearestTextContainer(link, max) {
@@ -601,10 +639,11 @@
       const currentUrl = location.href.toLowerCase();
       if (!rule.urlFilterAll && rule.urlFilters.length && !rule.urlFilters.some(term => currentUrl.includes(term))) continue;
 
-      const container = rule.nearestMax ? nearestTextContainer(matched, rule.nearestMax) : matched;
+      const container = rule.nearestMax && !rule.chainText ? nearestTextContainer(matched, rule.nearestMax) : matched;
       const details = describeElement(container, rule.selector, rule.imageSelector);
       if (rule.nearestMax) {
-        if (details.text.length > rule.nearestMax) details.text = details.text.slice(0, rule.nearestMax);
+        if (rule.chainText) details.text = ancestorChainText(matched, rule.nearestMax);
+        else if (details.text.length > rule.nearestMax) details.text = details.text.slice(0, rule.nearestMax);
         details.linkText = (matched.innerText || matched.textContent || "").replace(/\s+/g, " ").trim().slice(0, 500);
         details.href = matched.href || matched.getAttribute("href") || "";
       }
@@ -674,15 +713,16 @@
     }
   }
 
-  // The listener is always installed, but only records events when `msg: message`
+  // The listener is always installed, but only records events when a `msg:` line accepts the message
   // is present in the Event Explorer configuration.
   window.addEventListener("message", event => {
-    if (!messageMonitoringEnabled) return;
+    if (!messageFilters.length) return;
 
     const safeData = describeMessageData(event.data);
     let dataPreview;
     try { dataPreview = JSON.stringify(safeData); }
     catch (_) { dataPreview = String(safeData); }
+    if (!EEMsgPatterns.accepts(messageFilters, `${event.origin || ""} ${dataPreview}`)) return;
 
     chrome.runtime.sendMessage({
       type: "EVENT_EXPLORER_ADD_EVENT",

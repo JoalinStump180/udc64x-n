@@ -1,3 +1,5 @@
+importScripts("msgpatterns.js");
+
 const EVENTS_KEY = "eventExplorer.events"; // legacy single key (kept for migration)
 const EVENTS_PREFIX = "eventExplorer.events.";
 const CONFIG_KEY = "eventExplorer.config";
@@ -836,3 +838,69 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   return true;
 });
 
+
+
+// ---- Messages from other extensions ------------------------------------------------------------
+// Type-agnostic: nothing here branches on msg.type. What gets recorded is decided by the `msg:`
+// lines in the config box. The text they are matched against is a short header made of the
+// message's `type`, its `tag` and the sender's extension ID (or the whole text for a plain string),
+// so a marker such as `tag: "vul:visit"` is predictable. Use `+<extension id>` to pin a sender.
+const MAX_EXTERNAL_BYTES = 200 * 1024;
+
+function externalHeader(msg, sender) {
+  const id = sender?.id || "";
+  if (typeof msg === "string") return `${msg} ${id}`;
+  if (msg && typeof msg === "object" && !Array.isArray(msg)) {
+    return [msg.type, msg.tag, id].filter(v => typeof v === "string" || typeof v === "number").join(" ");
+  }
+  return `${Array.isArray(msg) ? "array" : typeof msg} ${id}`;
+}
+
+async function handleExternalMessage(msg, sender) {
+  const saved = await chrome.storage.local.get(CONFIG_KEY);
+  const { filters } = EEMsgPatterns.parseConfig(saved[CONFIG_KEY] || "");
+  if (!filters.length) return { ok: false, error: "ee config has no msg: line" };
+  if (!EEMsgPatterns.accepts(filters, externalHeader(msg, sender))) {
+    return { ok: false, error: "not matched by the msg: patterns" };
+  }
+
+  let json;
+  try { json = JSON.stringify(msg); } catch (_) { json = String(msg); }
+  if (json && json.length > MAX_EXTERNAL_BYTES) return { ok: false, error: "Message too large" };
+
+  const save = async () => {
+    const now = new Date();
+    const pad = value => String(value).padStart(2, "0");
+    const str = value => (typeof value === "string" ? value : "");
+    const event = {
+      id: `ext-${now.getTime()}-${Math.random().toString(36).slice(2, 8)}`,
+      account: "ext",
+      source: "EXT",
+      type: String(msg?.type ?? (Array.isArray(msg) ? "array" : typeof msg)),   // label only, never dispatched on
+      selector: "",
+      timestamp: now.toISOString(),
+      localTimestamp: `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())} ` +
+        `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`,
+      pageUrl: str(msg?.url) || str(msg?.record?.url),
+      pageTitle: str(msg?.title) || str(msg?.record?.customTitle) || str(msg?.record?.title),
+      external: { senderId: sender?.id || "", payload: msg },
+      target: { tag: "EXTERNAL", id: "", className: "", text: String(json).slice(0, 2000) }
+    };
+    const key = dayKeyFromDate(event.timestamp);
+    if (!key) return { ok: false, error: "Could not determine day key." };
+    const data = await chrome.storage.local.get(key);
+    const list = Array.isArray(data[key]) ? data[key] : [];
+    list.push(event);
+    if (list.length > MAX_EVENTS) list.splice(0, list.length - MAX_EVENTS);
+    await chrome.storage.local.set({ [key]: list });
+    return { ok: true, id: event.id };
+  };
+  const queued = addEventQueue.then(save, save);   // same queue as page captures
+  addEventQueue = queued.catch(() => {});
+  return queued;
+}
+
+chrome.runtime.onMessageExternal.addListener((msg, sender, sendResponse) => {
+  handleExternalMessage(msg, sender).then(sendResponse, error => sendResponse({ ok: false, error: String(error) }));
+  return true;   // async response
+});

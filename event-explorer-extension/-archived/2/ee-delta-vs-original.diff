@@ -1,0 +1,1072 @@
+diff -ruN orig_zip/README.txt ee/README.txt
+--- orig_zip/README.txt	2026-12-18 23:41:10.000000000 +0000
++++ ee/README.txt	2026-12-20 08:03:52.646771452 +0000
+@@ -221,3 +221,46 @@
+ - Column visibility and widths are saved in chrome.storage.local.
+ - The row-local Edit / Save / Cancel editor from the row-local-editor baseline is
+   retained; saving updates the edited row rather than rebuilding the table.
++
++Left pane (0.3.0)
++-----------------
++The Event details view now lives in a tab ("Details") of a left pane. The second tab, "Search in",
++has one checkbox per table column plus a few extra fields; a row matches when the query is found
++in at least one ticked field. Timestamp and LocalTS are off by default so search behaves as before.
++Drag the splitter to resize the pane (double-click to reset, or use the arrow keys when it has focus).
++
++Row click (0.3.1)
++-----------------
++Clicking a row now only restyles the existing rows (syncSelectionUI) instead of rebuilding the whole
++table, so open row editors, scroll position and the Go-time scroll are left alone.
++
++Search options and hit navigation (0.3.2)
++-----------------------------------------
++Left pane, "Search" tab, Options group:
++  - Also show non-hit items: non-matching rows stay in the list (dimmed); matching rows are marked.
++  - Search in items that have image only: only rows that show a thumbnail are considered (works with an empty query too).
++  - Highlight hits: matching text is marked pure green in the list and in the Details tab.
++The top bar has previous/next hit buttons (also F3 / Shift+F3) with a "n/total" counter.
++
++
++msg: patterns and messages from other extensions (0.3.3)
++--------------------------------------------------------
++  msg: vul:visit "two words" /regex-\d+/i +required !excluded
++
++  plain      case-insensitive substring; a message is accepted if ANY plain pattern matches
++  "a b"      quotes keep spaces inside one pattern
++  /re/flags  regular expression (flags i m s u)
++  +pattern   must ALSO match (all + patterns are required)
++  !pattern   must NOT match
++  * (or message)  accept everything (the old `msg: message`); add ! patterns to exclude
++Several msg: lines are OR-ed. No msg: line = nothing is recorded.
++
++The same lines filter two channels:
++  - page window.postMessage events (matched against "<origin> <data preview>")
++  - messages from OTHER extensions (chrome.runtime.sendMessage(<this extension's id>, ...)).
++    These are matched against a short header: the message's type, its tag and the sender's
++    extension id (or the whole text if the message is a plain string). They are stored as
++    source EXT events; the full payload is in the details under external.payload.
++    Example sender: chrome.runtime.sendMessage(EE_ID, { type: "VUL_SEND_ITEM", tag: "vul:visit", record: rec })
++    with this config line:  msg: vul:visit
++    Pin one sender: msg: vul:visit +<sender extension id>
+diff -ruN orig_zip/background.js ee/background.js
+--- orig_zip/background.js	2026-12-18 23:42:01.000000000 +0000
++++ ee/background.js	2026-12-20 08:03:52.646209395 +0000
+@@ -1,3 +1,5 @@
++importScripts("msgpatterns.js");
++
+ const EVENTS_KEY = "eventExplorer.events"; // legacy single key (kept for migration)
+ const EVENTS_PREFIX = "eventExplorer.events.";
+ const CONFIG_KEY = "eventExplorer.config";
+@@ -836,3 +838,69 @@
+   return true;
+ });
+ 
++
++
++// ---- Messages from other extensions ------------------------------------------------------------
++// Type-agnostic: nothing here branches on msg.type. What gets recorded is decided by the `msg:`
++// lines in the config box. The text they are matched against is a short header made of the
++// message's `type`, its `tag` and the sender's extension ID (or the whole text for a plain string),
++// so a marker such as `tag: "vul:visit"` is predictable. Use `+<extension id>` to pin a sender.
++const MAX_EXTERNAL_BYTES = 200 * 1024;
++
++function externalHeader(msg, sender) {
++  const id = sender?.id || "";
++  if (typeof msg === "string") return `${msg} ${id}`;
++  if (msg && typeof msg === "object" && !Array.isArray(msg)) {
++    return [msg.type, msg.tag, id].filter(v => typeof v === "string" || typeof v === "number").join(" ");
++  }
++  return `${Array.isArray(msg) ? "array" : typeof msg} ${id}`;
++}
++
++async function handleExternalMessage(msg, sender) {
++  const saved = await chrome.storage.local.get(CONFIG_KEY);
++  const { filters } = EEMsgPatterns.parseConfig(saved[CONFIG_KEY] || "");
++  if (!filters.length) return { ok: false, error: "ee config has no msg: line" };
++  if (!EEMsgPatterns.accepts(filters, externalHeader(msg, sender))) {
++    return { ok: false, error: "not matched by the msg: patterns" };
++  }
++
++  let json;
++  try { json = JSON.stringify(msg); } catch (_) { json = String(msg); }
++  if (json && json.length > MAX_EXTERNAL_BYTES) return { ok: false, error: "Message too large" };
++
++  const save = async () => {
++    const now = new Date();
++    const pad = value => String(value).padStart(2, "0");
++    const str = value => (typeof value === "string" ? value : "");
++    const event = {
++      id: `ext-${now.getTime()}-${Math.random().toString(36).slice(2, 8)}`,
++      account: "ext",
++      source: "EXT",
++      type: String(msg?.type ?? (Array.isArray(msg) ? "array" : typeof msg)),   // label only, never dispatched on
++      selector: "",
++      timestamp: now.toISOString(),
++      localTimestamp: `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())} ` +
++        `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`,
++      pageUrl: str(msg?.url) || str(msg?.record?.url),
++      pageTitle: str(msg?.title) || str(msg?.record?.customTitle) || str(msg?.record?.title),
++      external: { senderId: sender?.id || "", payload: msg },
++      target: { tag: "EXTERNAL", id: "", className: "", text: String(json).slice(0, 2000) }
++    };
++    const key = dayKeyFromDate(event.timestamp);
++    if (!key) return { ok: false, error: "Could not determine day key." };
++    const data = await chrome.storage.local.get(key);
++    const list = Array.isArray(data[key]) ? data[key] : [];
++    list.push(event);
++    if (list.length > MAX_EVENTS) list.splice(0, list.length - MAX_EVENTS);
++    await chrome.storage.local.set({ [key]: list });
++    return { ok: true, id: event.id };
++  };
++  const queued = addEventQueue.then(save, save);   // same queue as page captures
++  addEventQueue = queued.catch(() => {});
++  return queued;
++}
++
++chrome.runtime.onMessageExternal.addListener((msg, sender, sendResponse) => {
++  handleExternalMessage(msg, sender).then(sendResponse, error => sendResponse({ ok: false, error: String(error) }));
++  return true;   // async response
++});
+diff -ruN orig_zip/content.js ee/content.js
+--- orig_zip/content.js	2026-12-18 23:42:01.000000000 +0000
++++ ee/content.js	2026-12-20 08:03:52.645964109 +0000
+@@ -4,7 +4,7 @@
+ 
+   let rules = [];
+   let account = "";
+-  let messageMonitoringEnabled = false;
++  let messageFilters = [];   // parsed `msg:` lines; empty = page message logging is off
+   let urlSettings = { enabled: true, showPrompt: true, blockNavigation: false, inPageSelectionEnabled: true };
+   let keywordPrompts = {};
+   const URL_SETTINGS_KEY = "eventExplorer.urlSettings";
+@@ -189,7 +189,7 @@
+   function parseConfig(source) {
+     const parsed = [];
+     let configuredAccount = "";
+-    let configuredMessageMonitoring = false;
++    const configuredMessageFilters = [];
+     const errors = [];
+     String(source || "").split(/\r?\n/).forEach((raw, index) => {
+       const line = raw.trim();
+@@ -214,10 +214,13 @@
+       }
+ 
+       if (directive === "msg") {
+-        if (value.toLowerCase() === "message") {
+-          configuredMessageMonitoring = true;
+-        } else {
+-          errors.push({ line: index + 1, message: 'Expected "msg: message"' });
++        // msg: patt1 "two words" /re/i +required !excluded   (see msgpatterns.js); `msg: message` or `msg: *` = everything
++        const { filter, errors: patternErrors } = EEMsgPatterns.parseValue(value);
++        patternErrors.forEach(message => errors.push({ line: index + 1, message }));
++        if (filter.all || filter.any.length || filter.must.length) {
++          configuredMessageFilters.push(filter);
++        } else if (!patternErrors.length) {
++          errors.push({ line: index + 1, message: "msg: needs at least one pattern (use * to accept everything)" });
+         }
+         return;
+       }
+@@ -367,7 +370,7 @@
+     return {
+       rules: parsed,
+       account: configuredAccount,
+-      messageMonitoringEnabled: configuredMessageMonitoring,
++      messageFilters: configuredMessageFilters,
+       errors
+     };
+   }
+@@ -376,7 +379,7 @@
+     const result = parseConfig(source);
+     rules = result.rules;
+     account = result.account;
+-    messageMonitoringEnabled = result.messageMonitoringEnabled;
++    messageFilters = result.messageFilters;
+   }
+ 
+   function resolveImageUrl(raw) {
+@@ -674,15 +677,16 @@
+     }
+   }
+ 
+-  // The listener is always installed, but only records events when `msg: message`
++  // The listener is always installed, but only records events when a `msg:` line accepts the message
+   // is present in the Event Explorer configuration.
+   window.addEventListener("message", event => {
+-    if (!messageMonitoringEnabled) return;
++    if (!messageFilters.length) return;
+ 
+     const safeData = describeMessageData(event.data);
+     let dataPreview;
+     try { dataPreview = JSON.stringify(safeData); }
+     catch (_) { dataPreview = String(safeData); }
++    if (!EEMsgPatterns.accepts(messageFilters, `${event.origin || ""} ${dataPreview}`)) return;
+ 
+     chrome.runtime.sendMessage({
+       type: "EVENT_EXPLORER_ADD_EVENT",
+diff -ruN orig_zip/explorer.css ee/explorer.css
+--- orig_zip/explorer.css	2026-12-18 23:40:35.000000000 +0000
++++ ee/explorer.css	2026-12-19 02:02:24.114296774 +0000
+@@ -80,15 +80,52 @@
+ th:nth-child(13) { width: 196px; } /* Text */
+ th:nth-child(14) { width: 196px; } /* Image */
+ .empty { padding: 25px 15px; color: #777; text-align: center; }
+-.inspector {
+-  width: 260px; flex: 0 0 260px; display: flex; flex-direction: column;
+-  border-left: 1px solid #ccc; background: #fafafa; min-height: 0;
+-}
+-.inspectorTitle { padding: 7px 9px; font-weight: 600; border-bottom: 1px solid #ddd; }
+-.inspector pre {
+-  flex: 1; overflow: auto; margin: 0; padding: 9px;
++.leftPane {
++  --pane-width: 300px;
++  width: var(--pane-width); flex: 0 0 var(--pane-width); min-width: 180px;
++  display: flex; flex-direction: column; min-height: 0; overflow: hidden;
++  background: #fafafa; border-right: 1px solid #ccc;
++}
++.leftTabInput { position: absolute; opacity: 0; pointer-events: none; }
++.leftTabSwitch {
++  display: flex; flex: 0 0 auto; gap: 1px; padding: 5px 4px 0;
++  background: #f3f3f3; border-bottom: 1px solid #c8c8c8;
++}
++.leftTabSwitch label {
++  flex: 1 1 0; min-width: 0; padding: 5px 4px; text-align: center; cursor: pointer;
++  border: 1px solid #c8c8c8; border-bottom: 0; background: #e5e5e5; color: #444;
++  user-select: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
++}
++#leftTab1:checked ~ .leftTabSwitch label[for="leftTab1"],
++#leftTab2:checked ~ .leftTabSwitch label[for="leftTab2"] {
++  background: #fafafa; color: #111; font-weight: 600; border-top: 2px solid #2676b9; margin-top: -1px;
++}
++#leftTab1:focus-visible ~ .leftTabSwitch label[for="leftTab1"],
++#leftTab2:focus-visible ~ .leftTabSwitch label[for="leftTab2"] { outline: 2px solid #2676b9; outline-offset: -2px; }
++.leftTabPanels { display: flex; flex: 1; min-height: 0; }
++.leftTabPanel { display: none; flex: 1; min-width: 0; min-height: 0; overflow: auto; }
++#leftTab1:checked ~ .leftTabPanels #leftPanel1,
++#leftTab2:checked ~ .leftTabPanels #leftPanel2 { display: block; }
++#leftPanel1 { padding: 0; }
++#details {
++  margin: 0; padding: 9px; min-height: 100%;
+   white-space: pre-wrap; overflow-wrap: anywhere; font: 11px/1.45 Consolas, monospace;
+ }
++#leftPanel2 { padding: 8px 9px 12px; }
++.searchInTools { display: flex; gap: 5px; }
++.searchInTools button { min-height: 24px; padding: 1px 9px; }
++.searchInHint { margin: 6px 0 2px; min-height: 14px; }
++.searchInGroupTitle { margin: 10px 0 3px; font-weight: 600; }
++.searchInList { display: flex; flex-direction: column; }
++.searchInList label { display: flex; align-items: center; gap: 6px; padding: 2px 0; cursor: pointer; }
++.searchInList label:hover { background: #e5f3ff; }
++.searchInList input { margin: 0; }
++.paneSplitter {
++  flex: 0 0 5px; cursor: col-resize; background: #e4e4e4;
++  border-right: 1px solid #ccc; touch-action: none;
++}
++.paneSplitter:hover, .paneSplitter:focus-visible, body.resizingPane .paneSplitter { background: #9cc3e6; outline: none; }
++body.resizingPane { cursor: col-resize; user-select: none; }
+ .statusbar {
+   display: flex; justify-content: space-between; gap: 8px; padding: 5px 9px;
+   color: #555; background: #f3f3f3; border-top: 1px solid #c8c8c8; font-size: 11px;
+@@ -117,7 +154,9 @@
+ .errors { color: #a12622; font-size: 11px; margin-top: 8px; white-space: pre-wrap; }
+ .dialogActions { display: flex; justify-content: flex-end; gap: 7px; margin-top: 13px; }
+ @media (max-width: 560px) {
+-  .inspector { display: none; }
++  .main { flex-direction: column; }
++  .leftPane { width: 100%; flex: 0 0 auto; max-height: 40%; border-right: 0; border-bottom: 1px solid #ccc; }
++  .paneSplitter { display: none; }
+   .filterbar { flex-wrap: wrap; }
+   .filterbar input { flex-basis: 100%; }
+ }.helpButtonRow { display: flex; justify-content: flex-end; margin-top: 7px; }
+@@ -180,3 +219,12 @@
+ /* Multiple offline-captured images stay together in their event row. */
+ .thumbGallery { display:flex; align-items:flex-start; flex-wrap:wrap; gap:4px; max-width:420px; }
+ .thumbGallery .thumbWrap { flex:0 0 auto; }
++
++/* Search hits */
++mark.hit { background: #00ff00; color: #000; padding: 0; border-radius: 2px; }
++tbody tr.nonhit td { opacity: .5; }
++tbody tr.nonhit:hover td { opacity: .85; }
++.hitNav { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; }
++.hitNav button { min-width: 28px; padding: 0 6px; }
++#hitStatus { min-width: 44px; color: #555; font-size: 11px; white-space: nowrap; }
++.searchInFirst { margin-top: 0; }
+diff -ruN orig_zip/explorer.html ee/explorer.html
+--- orig_zip/explorer.html	2026-12-18 23:41:21.000000000 +0000
++++ ee/explorer.html	2026-12-19 02:02:24.114046191 +0000
+@@ -88,6 +88,12 @@
+         <option value="OR">OR</option>
+       </select>
+ 
++      <span class="hitNav">
++        <button id="prevHitBtn" type="button" title="Previous hit (Shift+F3)" aria-label="Previous hit" disabled>&#9664;</button>
++        <button id="nextHitBtn" type="button" title="Next hit (F3)" aria-label="Next hit" disabled>&#9654;</button>
++        <span id="hitStatus" role="status" aria-live="polite"></span>
++      </span>
++
+       <button id="configBtn" type="button">Config</button>
+       <button id="importBtn" type="button">Import</button>
+       <button id="clearBtn" type="button" title="Clear existing logged events; Indexed DOM records are managed separately">Clear events</button>
+@@ -132,6 +138,40 @@
+   <img id="zoomPreview" alt="" hidden>
+ 
+   <main class="main">
++    <aside class="leftPane" id="leftPane">
++      <input checked class="leftTabInput" id="leftTab1" name="leftPaneTab" type="radio">
++      <input class="leftTabInput" id="leftTab2" name="leftPaneTab" type="radio">
++      <div class="leftTabSwitch" role="tablist" aria-label="Left pane tabs">
++        <label for="leftTab1" role="tab">Details</label>
++        <label for="leftTab2" role="tab" id="searchInTabLabel">Search</label>
++      </div>
++      <div class="leftTabPanels">
++        <section class="leftTabPanel" id="leftPanel1" role="tabpanel">
++          <pre id="details">Select an event row to inspect its full record.</pre>
++        </section>
++        <section class="leftTabPanel" id="leftPanel2" role="tabpanel">
++          <div class="searchInGroupTitle searchInFirst">Options</div>
++          <div class="searchInList">
++            <label title="Keep rows that do not match visible (dimmed); matching rows are marked"><input type="checkbox" id="optShowNonHits"><span>Also show non-hit items</span></label>
++            <label title="Only consider rows that show an image; works even with an empty search box"><input type="checkbox" id="optImageOnly"><span>Search in items that have image only</span></label>
++            <label title="Mark the matching text in green, in the list and in the details tab"><input type="checkbox" id="optHighlight" checked><span>Highlight hits (list and details)</span></label>
++          </div>
++          <div class="searchInGroupTitle">Fields to search</div>
++          <div class="searchInTools">
++            <button type="button" id="searchInAllBtn">All</button>
++            <button type="button" id="searchInNoneBtn">None</button>
++            <button type="button" id="searchInResetBtn" title="Back to the default selection">Default</button>
++          </div>
++          <div class="hint searchInHint" id="searchInHint"></div>
++          <div class="searchInGroupTitle">Columns</div>
++          <div id="searchInColumns" class="searchInList"></div>
++          <div class="searchInGroupTitle">Other fields</div>
++          <div id="searchInExtras" class="searchInList"></div>
++        </section>
++      </div>
++    </aside>
++    <div class="paneSplitter" id="paneSplitter" role="separator" aria-orientation="vertical"
++         aria-label="Resize left pane" tabindex="0" title="Drag to resize (double-click to reset)"></div>
+     <div class="tableWrap">
+       <table>
+         <thead>
+@@ -157,10 +197,6 @@
+       <div id="emptyState" class="empty">No events yet. Configure a thisaccount value and a logdiv rule, then click a matching element in a webpage.</div>
+     </div>
+ 
+-    <aside class="inspector">
+-      <div class="inspectorTitle">Event details</div>
+-      <pre id="details">Select an event row to inspect its full record.</pre>
+-    </aside>
+   </main>
+ 
+   <footer class="statusbar">
+diff -ruN orig_zip/explorer.js ee/explorer.js
+--- orig_zip/explorer.js	2026-12-18 23:41:47.000000000 +0000
++++ ee/explorer.js	2026-12-19 02:02:24.116623764 +0000
+@@ -36,6 +36,139 @@
+ let sortKey = "timestamp";
+ let sortDirection = -1;
+ let searchMode = "RAW";
++
++// ---- Search-in fields (left pane, "Search in" tab) --------------------------------------------
++// One entry per table column (same keys as COLUMN_DEFS, minus the image column) plus a few extra
++// fields that were always searched before. `get` returns what the row shows for that column.
++const SEARCH_FIELDS_KEY = "eventExplorer.searchFields.v1";
++const SEARCH_FIELDS = [
++  { key: "timestamp",      label: "Timestamp (UTC)", group: "col", def: false, get: e => {
++      const d = e.timestamp ? new Date(e.timestamp) : null;
++      return d && !Number.isNaN(d.getTime()) ? d.toISOString().replace("T", " ").slice(0, 19).replace(/-/g, "") : "";
++  } },
++  { key: "localTimestamp", label: "LocalTS",         group: "col", def: false, get: e => e.localTimestamp || "n/a" },
++  { key: "account",        label: "Account",         group: "col", def: true,  get: e => e.account || "" },
++  { key: "source",         label: "Source",          group: "col", def: true,  get: e => e.source || "" },
++  { key: "type",           label: "Type",            group: "col", def: true,  get: e => e.type || "" },
++  { key: "selector",       label: "Selector",        group: "col", def: true,  get: e => e.selector || "" },
++  { key: "tag",            label: "Tag",             group: "col", def: true,  get: e => e.tagName || e.target?.tag || "" },
++  { key: "id",             label: "ID",              group: "col", def: true,  get: e => e.idAttribute || e.target?.id || "" },
++  { key: "class",          label: "Class",           group: "col", def: true,  get: e => e.className || e.target?.className || "" },
++  { key: "depth",          label: "Depth",           group: "col", def: true,  get: e => e.depth == null ? "" : String(e.depth) },
++  { key: "groupId",        label: "Group",           group: "col", def: true,  get: e => e.groupId || "" },
++  { key: "pageUrl",        label: "URL",             group: "col", def: true,  get: e => e.pageUrl || "" },
++  { key: "text",           label: "Text (as displayed)", group: "col", def: true, get: e => eventDisplayText(e) },
++  { key: "x:pageTitle",    label: "Page title",        group: "extra", def: true, get: e => e.pageTitle || "" },
++  { key: "x:relSelector",  label: "Relative selector", group: "extra", def: true, get: e => e.relativeSelector || "" },
++  { key: "x:rawText",      label: "Raw text (before text template)", group: "extra", def: true, get: e => e.target?.text || "" }
++];
++let searchFieldState = {};      // key -> boolean; missing key = field default
++let activeSearchFieldsCache = null;
++
++function isSearchFieldOn(field) {
++  return field.key in searchFieldState ? searchFieldState[field.key] === true : field.def;
++}
++
++// ---- Search options, hit tracking and highlighting -------------------------------------------
++const SEARCH_OPTIONS_KEY = "eventExplorer.searchOptions.v1";
++const DETAILS_PLACEHOLDER = "Select an event row to inspect its full record.";
++let searchOptions = { showNonHits: false, imageOnly: false, highlight: true };
++let lastHitSet = new WeakSet();                 // events that matched the query in the last getVisibleEvents()
++let hlState = { terms: [], keys: new Set() };   // lowercase terms + searched field keys of the last search
++let lastDetails = null;                         // { event, mode } currently shown in the details pane
++const rowEvents = new WeakMap();                // <tr> -> event
++const SEARCH_COLUMN_KEYS = ["timestamp", "localTimestamp", "account", "source", "type", "selector", "tag", "id", "class", "depth", "groupId"];
++
++function eventHasImage(event) {
++  return eventImageAssets(event).some(asset => asset && asset.status !== "failed");
++}
++
++function hitRanges(text, terms) {
++  const lower = text.toLowerCase();
++  if (lower.length !== text.length) return [];   // rare Unicode case-mapping; skip highlighting, matching is unaffected
++  const ranges = [];
++  for (const term of terms) {
++    if (!term) continue;
++    let at = lower.indexOf(term);
++    while (at !== -1) {
++      ranges.push([at, at + term.length]);
++      at = lower.indexOf(term, at + term.length);
++    }
++  }
++  if (!ranges.length) return ranges;
++  ranges.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
++  const merged = [ranges[0].slice()];
++  for (const [start, end] of ranges.slice(1)) {
++    const last = merged[merged.length - 1];
++    if (start <= last[1]) last[1] = Math.max(last[1], end);
++    else merged.push([start, end]);
++  }
++  return merged;
++}
++
++function highlightNodes(text, ranges) {
++  const nodes = [];
++  let pos = 0;
++  for (const [start, end] of ranges) {
++    if (start > pos) nodes.push(document.createTextNode(text.slice(pos, start)));
++    const mark = document.createElement("mark");
++    mark.className = "hit";
++    mark.textContent = text.slice(start, end);
++    nodes.push(mark);
++    pos = end;
++  }
++  if (pos < text.length) nodes.push(document.createTextNode(text.slice(pos)));
++  return nodes;
++}
++
++// Fill `el` with `text`; matching parts become <mark class="hit"> (only for hit rows, in searched fields).
++function fillHighlighted(el, text, key, event) {
++  text = String(text ?? "");
++  if (!searchOptions.highlight || !hlState.terms.length || !hlState.keys.has(key) || !lastHitSet.has(event)) {
++    el.textContent = text;
++    return;
++  }
++  const ranges = hitRanges(text, hlState.terms);
++  if (!ranges.length) { el.textContent = text; return; }
++  el.replaceChildren(...highlightNodes(text, ranges));
++}
++
++function showDetails(event, mode = "fmt") {
++  lastDetails = { event, mode };
++  const text = mode === "json" ? JSON.stringify(event, null, 2) : formatEventDetails(event);
++  if (!searchOptions.highlight || !hlState.terms.length || !lastHitSet.has(event)) {
++    detailsEl.textContent = text;
++    return;
++  }
++  // Highlight inside values only, so searching e.g. "text" does not paint the JSON key names.
++  const keyPrefix = /^(\s*"(?:[^"\\]|\\.)*":\s)([\s\S]*)$/;
++  const fragment = document.createDocumentFragment();
++  const lines = text.split("\n");
++  lines.forEach((line, i) => {
++    const m = keyPrefix.exec(line);
++    const body = m ? m[2] : line;
++    if (m) fragment.append(m[1]);
++    const ranges = hitRanges(body, hlState.terms);
++    if (ranges.length) fragment.append(...highlightNodes(body, ranges));
++    else fragment.append(body);
++    if (i < lines.length - 1) fragment.append("\n");
++  });
++  detailsEl.replaceChildren(fragment);
++}
++
++function clearDetails() {
++  lastDetails = null;
++  detailsEl.textContent = DETAILS_PLACEHOLDER;
++}
++
++function activeSearchFields() {
++  if (!activeSearchFieldsCache) {
++    const on = SEARCH_FIELDS.filter(isSearchFieldOn);
++    // Nothing ticked would make every search empty; treat that as "search everything".
++    activeSearchFieldsCache = on.length ? on : SEARCH_FIELDS;
++  }
++  return activeSearchFieldsCache;
++}
+ let activeGoTimeId = null;
+ let goTimeMatches = [];
+ let goTimeIndex = -1;
+@@ -202,12 +335,7 @@
+ }
+ 
+ function eventSearchValues(event) {
+-  return [
+-    event.account, event.source, event.type, event.selector, event.pageUrl,
+-    event.pageTitle, event.target?.text, eventDisplayText(event), event.target?.tag,
+-    event.target?.id, event.target?.className, event.relativeSelector, event.groupId,
+-    event.depth
+-  ].map(value => String(value || "").toLowerCase());
++  return activeSearchFields().map(field => String(field.get(event) ?? "").toLowerCase());
+ }
+ 
+ function matchesSearch(event, rawQuery, mode, tokens) {
+@@ -222,6 +350,8 @@
+ }
+ 
+ function getVisibleEvents() {
++  lastHitSet = new WeakSet();
++  hlState = { terms: [], keys: new Set() };
+   const rawQuery = searchEl.value;
+   const tokens = parseSearchTokens(rawQuery);
+   const fromTime = fromEl.value ? parseTimestampInput(fromEl.value) : null;
+@@ -229,7 +359,11 @@
+   if ((fromEl.value && fromTime === null) || (toEl.value && toTime === null)) return [];
+   if (fromTime !== null && toTime !== null && fromTime > toTime) return [];
+ 
+-  return allEvents.filter(event => {
++  const terms = searchMode === "RAW"
++    ? [rawQuery.toLowerCase().trim()].filter(Boolean)
++    : tokens.map(token => token.toLowerCase()).filter(Boolean);
++  const hits = new WeakSet();
++  const result = allEvents.filter(event => {
+     if (sourceEl.value && event.source !== sourceEl.value) return false;
+     if (fromEl.value || toEl.value) {
+       const time = eventTime(event);
+@@ -237,8 +371,14 @@
+       if (fromTime !== null && time < fromTime) return false;
+       if (toTime !== null && time > toTime) return false;
+     }
+-    return matchesSearch(event, rawQuery, searchMode, tokens);
++    if (searchOptions.imageOnly && !eventHasImage(event)) return false;
++    const isHit = matchesSearch(event, rawQuery, searchMode, tokens);
++    if (isHit) hits.add(event);
++    return isHit || (searchOptions.showNonHits && terms.length > 0);
+   });
++  lastHitSet = hits;
++  hlState = { terms, keys: new Set(activeSearchFields().map(field => field.key)) };
++  return result;
+ }
+ 
+ function updateSearchModeControls() {
+@@ -548,7 +688,7 @@
+   }
+ 
+   selectedId = event.id;
+-  detailsEl.textContent = formatEventDetails(event);
++  showDetails(event);
+   //detailsEl.textContent = JSON.stringify(event, null, 2);
+ }
+ 
+@@ -598,7 +738,7 @@
+   editBtn.title = "Edit this event record";
+   const display = document.createElement("div");
+   display.className = "cellClamp";
+-  display.textContent = eventDisplayText(event);
++  fillHighlighted(display, eventDisplayText(event), "text", event);
+   const editor = document.createElement("div");
+   editor.className = "rowEditor";
+   editor.hidden = true;
+@@ -665,7 +805,7 @@
+       if (patch.timestamp !== undefined) event.timestamp = patch.timestamp;
+       if (patch.localTimestamp !== undefined) event.localTimestamp = patch.localTimestamp;
+       if (patch.tabId !== undefined) event.tabId = patch.tabId;
+-      display.textContent = eventDisplayText(event);
++      fillHighlighted(display, eventDisplayText(event), "text", event);
+       display.title = display.textContent;
+       const date = event.timestamp ? new Date(event.timestamp) : null;
+       const validDate = date && !Number.isNaN(date.getTime());
+@@ -674,13 +814,13 @@
+         event.selector || "", event.tagName || event.target?.tag || "", event.idAttribute || event.target?.id || "",
+         event.className || event.target?.className || "", event.depth == null ? "" : String(event.depth), event.groupId || ""];
+       rowValues.forEach((value, index) => {
+-        if (row.cells[index]) { row.cells[index].textContent = value; row.cells[index].title = value; }
++        if (row.cells[index]) { fillHighlighted(row.cells[index], value, SEARCH_COLUMN_KEYS[index], event); row.cells[index].title = value; }
+       });
+       const pageUrlCell = row.querySelector('[data-col="pageUrl"]');
+-      if (pageUrlCell) { pageUrlCell.textContent = event.pageUrl || ""; pageUrlCell.title = event.pageUrl || ""; }
++      if (pageUrlCell) { fillHighlighted(pageUrlCell, event.pageUrl || "", "pageUrl", event); pageUrlCell.title = event.pageUrl || ""; }
+       area.value = eventEditText(event);
+       editor.hidden = true; display.hidden = false; editBtn.hidden = false;
+-      if (selectedId === event.id) detailsEl.textContent = formatEventDetails(event);
++      if (selectedId === event.id) showDetails(event);
+       statusEl.textContent = "Event updated.";
+     } catch (error) {
+       pendingKeys.forEach(key => pendingLocalEditStorageKeys.delete(key));
+@@ -691,6 +831,18 @@
+   }));
+ }
+ 
++function syncSelectionUI() {
++  for (const tr of rowsEl.rows) {
++    const key = tr.dataset.selectionKey;
++    const isMulti = key != null && selectedEventIds.has(key);
++    const isSelected = selectedId != null && tr.dataset.eventId === String(selectedId);
++    tr.classList.toggle("multi-selected", isMulti);
++    tr.classList.toggle("selected", isSelected);
++  }
++  updateSelectionControls();
++  updateHitStatus();
++}
++
+ function render() {
+   hideZoom();
+   updateSearchModeControls();
+@@ -710,10 +862,20 @@
+ 
+   rowsEl.replaceChildren();
+   let activeRow = null;
++  const termsOn = hlState.terms.length > 0;
++  let hitCount = 0;
+   for (const event of visible) {
+     const tr = document.createElement("tr");
++    const selectionKey = eventSelectionKey(event);
++    tr.dataset.eventId = String(event.id ?? "");
++    tr.dataset.selectionKey = selectionKey;
++    rowEvents.set(tr, event);
++    if (termsOn) {
++      if (lastHitSet.has(event)) { tr.dataset.hit = "1"; hitCount++; }
++      else tr.classList.add("nonhit");
++    }
+     if (event.id === selectedId) tr.classList.add("selected");
+-    if (selectedEventIds.has(eventSelectionKey(event))) tr.classList.add("multi-selected");
++    if (selectedEventIds.has(selectionKey)) tr.classList.add("multi-selected");
+     if (event.id === activeGoTimeId) {
+       tr.classList.add("go-time-target");
+       activeRow = tr;
+@@ -753,7 +915,7 @@
+       if (i === 12) {                             // Text column + row-local editor
+         makeRowEditor(event, td, tr);
+       } else {
+-        td.textContent = value;
++        fillHighlighted(td, value, rowColumnKeys[i], event);
+       }
+       tr.appendChild(td);
+     });
+@@ -763,8 +925,8 @@
+     tr.appendChild(imageCell);
+ 
+     tr.addEventListener("click", mouseEvent => {
+-      selectEventFromClick(event, visible, mouseEvent);
+-      render();
++      selectEventFromClick(event, visible, mouseEvent);   // also updates detailsEl
++      syncSelectionUI();                                   // restyle rows only; no full render()
+     });
+     rowsEl.appendChild(tr);
+   }
+@@ -772,10 +934,12 @@
+   // New row cells must inherit the persisted visibility and widths after every render.
+   applyColumnSettings();
+   emptyEl.hidden = visible.length > 0;
+-  countEl.textContent = `${visible.length} / ${allEvents.length} events`;
++  countEl.textContent = termsOn && searchOptions.showNonHits
++    ? `${hitCount} hits \u00b7 ${visible.length} / ${allEvents.length} events`
++    : `${visible.length} / ${allEvents.length} events`;
+   if (selectedId && !visible.some(e => e.id === selectedId)) {
+     selectedId = null;
+-    detailsEl.textContent = "Select an event row to inspect its full record.";
++    clearDetails();
+   }
+   if (activeGoTimeId && !visible.some(e => e.id === activeGoTimeId)) {
+     activeGoTimeId = null;
+@@ -790,6 +954,11 @@
+   }
+   if (selectionAnchorId != null && !visibleIds.has(selectionAnchorId)) selectionAnchorId = null;
+   updateSelectionControls();
++  if (lastDetails && selectedId != null) {
++    const current = visible.find(item => item.id === selectedId);
++    if (current) showDetails(current, lastDetails.mode);   // re-apply highlight for the new query
++  }
++  updateHitStatus();
+   if (activeRow && activeGoTimeId) {
+     requestAnimationFrame(() => activeRow.scrollIntoView({ block: "center", behavior: "smooth" }));
+   }
+@@ -806,7 +975,7 @@
+   const event = goTimeMatches[goTimeIndex];
+   activeGoTimeId = event.id;
+   selectedId = event.id;
+-  detailsEl.textContent = JSON.stringify(event, null, 2);
++  showDetails(event, "json");
+   goTimeStatusEl.textContent = `Event ${goTimeIndex + 1} of ${goTimeMatches.length}`;
+   render();
+ }
+@@ -848,7 +1017,7 @@
+   const event = goTimeMatches[goTimeIndex];
+   activeGoTimeId = event.id;
+   selectedId = event.id;
+-  detailsEl.textContent = JSON.stringify(event, null, 2);
++  showDetails(event, "json");
+   goTimeStatusEl.textContent = `Nearest: ${formatTimestampInput(new Date(candidates[bestIndex].time))} (difference ${Math.round(bestDistance / 1000)}s)`;
+   render();
+ }
+@@ -927,6 +1096,7 @@
+ 
+ async function loadState() {
+   await loadColumnSettings();
++  await loadLeftPaneSettings();
+   // 1. Restore From/To first
+   try {
+     const saved = await chrome.storage.local.get(FILTERS_KEY);
+@@ -992,7 +1162,7 @@
+   allEvents = [];
+   selectedId = null;
+   clearEventSelection();
+-  detailsEl.textContent = "Select an event row to inspect its full record.";
++  clearDetails();
+   statusEl.textContent = "Event log cleared";
+   render();
+ });
+@@ -1062,9 +1232,8 @@
+       selectedId = next?.id || null;
+     }
+     const selectedEvent = allEvents.find(event => event.id === selectedId);
+-    detailsEl.textContent = selectedEvent
+-      ? JSON.stringify(selectedEvent, null, 2)
+-      : "Select an event row to inspect its full record.";
++    if (selectedEvent) showDetails(selectedEvent, "json");
++    else clearDetails();
+     statusEl.textContent = `Deleted ${result.deleted || 0} of ${keys.length} selected ${noun}`;
+     render();
+   } catch (error) {
+@@ -1415,6 +1584,233 @@
+ 
+ installColumnControls();
+ 
++// ---- Left pane: tabs, "Search in" checkboxes and the draggable splitter -------------------------
++const LEFT_PANE_KEY = "eventExplorer.leftPane.v1";
++const LEFT_PANE_DEFAULT_WIDTH = 300;
++const LEFT_PANE_MIN_WIDTH = 180;
++const leftPaneEl = document.getElementById("leftPane");
++const splitterEl = document.getElementById("paneSplitter");
++const mainEl = document.querySelector(".main");
++const searchInTabLabelEl = document.getElementById("searchInTabLabel");
++const searchInHintEl = document.getElementById("searchInHint");
++const leftTabInputs = [document.getElementById("leftTab1"), document.getElementById("leftTab2")];
++const searchFieldBoxes = new Map();   // key -> checkbox
++let leftPaneWidth = LEFT_PANE_DEFAULT_WIDTH;
++
++function clampLeftPaneWidth(width) {
++  const max = Math.max(LEFT_PANE_MIN_WIDTH, Math.floor(mainEl.clientWidth * 0.7));
++  return Math.max(LEFT_PANE_MIN_WIDTH, Math.min(max, Math.round(width)));
++}
++
++function setLeftPaneWidth(width) {
++  leftPaneWidth = clampLeftPaneWidth(width);
++  leftPaneEl.style.setProperty("--pane-width", `${leftPaneWidth}px`);
++}
++
++async function saveLeftPaneSettings() {
++  try {
++    await chrome.storage.local.set({ [LEFT_PANE_KEY]: {
++      width: leftPaneWidth,
++      tab: leftTabInputs[1].checked ? 2 : 1
++    } });
++  } catch (_) {}
++}
++
++async function loadLeftPaneSettings() {
++  try {
++    const saved = (await chrome.storage.local.get(LEFT_PANE_KEY))[LEFT_PANE_KEY];
++    if (saved && typeof saved === "object") {
++      if (Number.isFinite(Number(saved.width))) setLeftPaneWidth(Number(saved.width));
++      if (saved.tab === 2) leftTabInputs[1].checked = true;
++    }
++  } catch (_) {}
++  try {
++    const saved = (await chrome.storage.local.get(SEARCH_FIELDS_KEY))[SEARCH_FIELDS_KEY];
++    if (saved && typeof saved === "object") {
++      searchFieldState = {};
++      for (const field of SEARCH_FIELDS) {
++        if (typeof saved[field.key] === "boolean") searchFieldState[field.key] = saved[field.key];
++      }
++      activeSearchFieldsCache = null;
++    }
++  } catch (_) {}
++  try {
++    const saved = (await chrome.storage.local.get(SEARCH_OPTIONS_KEY))[SEARCH_OPTIONS_KEY];
++    if (saved && typeof saved === "object") {
++      for (const name of Object.keys(searchOptions)) {
++        if (typeof saved[name] === "boolean") searchOptions[name] = saved[name];
++      }
++    }
++  } catch (_) {}
++  syncSearchFieldBoxes();
++}
++
++function syncSearchFieldBoxes() {
++  let on = 0;
++  for (const field of SEARCH_FIELDS) {
++    const isOn = isSearchFieldOn(field);
++    searchFieldBoxes.get(field.key).checked = isOn;
++    if (isOn) on++;
++  }
++  const total = SEARCH_FIELDS.length;
++  const differsFromDefault = SEARCH_FIELDS.some(field => isSearchFieldOn(field) !== field.def);
++  for (const [name, box] of Object.entries(optionBoxes)) box.checked = searchOptions[name];
++  const optionsDiffer = searchOptions.showNonHits || searchOptions.imageOnly || !searchOptions.highlight;
++  searchInTabLabelEl.textContent = (differsFromDefault ? `Search (${on}/${total})` : "Search") + (optionsDiffer ? " \u2022" : "");
++  searchInHintEl.textContent = on === 0
++    ? "Nothing ticked: searching all fields."
++    : differsFromDefault ? `Searching ${on} of ${total} fields.` : "Default selection.";
++}
++
++async function onSearchFieldsChanged() {
++  activeSearchFieldsCache = null;
++  syncSearchFieldBoxes();
++  try { await chrome.storage.local.set({ [SEARCH_FIELDS_KEY]: searchFieldState }); } catch (_) {}
++  if (!searchEl.value) return;       // nothing to re-run
++  rerunSearch();
++}
++
++function rerunSearch() {
++  clearTimeout(searchTimer);
++  clearEventSelection();
++  activeGoTimeId = null;
++  goTimeMatches = [];
++  goTimeIndex = -1;
++  goTimeStatusEl.textContent = "";
++  render();
++}
++
++function buildSearchInPanel() {
++  for (const field of SEARCH_FIELDS) {
++    const label = document.createElement("label");
++    const cb = document.createElement("input");
++    cb.type = "checkbox";
++    cb.checked = field.def;
++    cb.addEventListener("change", () => {
++      searchFieldState[field.key] = cb.checked;
++      onSearchFieldsChanged();
++    });
++    const span = document.createElement("span");
++    span.textContent = field.label;
++    label.append(cb, span);
++    document.getElementById(field.group === "col" ? "searchInColumns" : "searchInExtras").appendChild(label);
++    searchFieldBoxes.set(field.key, cb);
++  }
++  const setAll = value => {
++    searchFieldState = {};
++    for (const field of SEARCH_FIELDS) searchFieldState[field.key] = value;
++    onSearchFieldsChanged();
++  };
++  document.getElementById("searchInAllBtn").addEventListener("click", () => setAll(true));
++  document.getElementById("searchInNoneBtn").addEventListener("click", () => setAll(false));
++  document.getElementById("searchInResetBtn").addEventListener("click", () => {
++    searchFieldState = {};
++    onSearchFieldsChanged();
++  });
++  syncSearchFieldBoxes();
++}
++
++function installLeftPane() {
++  buildSearchInPanel();
++  leftTabInputs.forEach(input => input.addEventListener("change", saveLeftPaneSettings));
++
++  splitterEl.addEventListener("pointerdown", ev => {
++    ev.preventDefault();
++    const startX = ev.clientX;
++    const startWidth = leftPaneEl.getBoundingClientRect().width;
++    splitterEl.setPointerCapture?.(ev.pointerId);
++    document.body.classList.add("resizingPane");
++    const move = moveEvent => setLeftPaneWidth(startWidth + moveEvent.clientX - startX);
++    const up = () => {
++      splitterEl.removeEventListener("pointermove", move);
++      splitterEl.removeEventListener("pointerup", up);
++      splitterEl.removeEventListener("pointercancel", up);
++      document.body.classList.remove("resizingPane");
++      saveLeftPaneSettings();
++    };
++    splitterEl.addEventListener("pointermove", move);
++    splitterEl.addEventListener("pointerup", up);
++    splitterEl.addEventListener("pointercancel", up);
++  });
++  splitterEl.addEventListener("dblclick", () => { setLeftPaneWidth(LEFT_PANE_DEFAULT_WIDTH); saveLeftPaneSettings(); });
++  splitterEl.addEventListener("keydown", ev => {
++    if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
++    ev.preventDefault();
++    setLeftPaneWidth(leftPaneWidth + (ev.key === "ArrowRight" ? 16 : -16));
++    saveLeftPaneSettings();
++  });
++  window.addEventListener("resize", () => setLeftPaneWidth(leftPaneWidth));
++}
++
++// ---- Options (left pane) and hit navigation ----------------------------------------------------
++const prevHitBtn = document.getElementById("prevHitBtn");
++const nextHitBtn = document.getElementById("nextHitBtn");
++const hitStatusEl = document.getElementById("hitStatus");
++const optionBoxes = {
++  showNonHits: document.getElementById("optShowNonHits"),
++  imageOnly: document.getElementById("optImageOnly"),
++  highlight: document.getElementById("optHighlight")
++};
++
++function hitRows() {
++  return [...rowsEl.querySelectorAll('tr[data-hit="1"]')];
++}
++
++function updateHitStatus() {
++  const rows = hitRows();
++  const selected = rowsEl.querySelector("tr.selected");
++  const index = selected ? rows.indexOf(selected) : -1;
++  prevHitBtn.disabled = nextHitBtn.disabled = rows.length === 0;
++  hitStatusEl.textContent = rows.length ? `${index >= 0 ? index + 1 : "\u2013"}/${rows.length}` : (hlState.terms.length ? "0 hits" : "");
++}
++
++function navigateHit(direction) {
++  const rows = hitRows();
++  if (!rows.length) return;
++  const selected = rowsEl.querySelector("tr.selected");
++  let target;
++  if (!selected) {
++    target = direction > 0 ? rows[0] : rows[rows.length - 1];
++  } else {
++    const index = rows.indexOf(selected);
++    if (index >= 0) {
++      target = rows[(index + direction + rows.length) % rows.length];
++    } else {                      // selected row is a non-hit: go to the nearest hit before/after it
++      const after = rows.filter(row => selected.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING);
++      const before = rows.filter(row => selected.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_PRECEDING);
++      target = direction > 0 ? (after[0] || rows[0]) : (before[before.length - 1] || rows[rows.length - 1]);
++    }
++  }
++  const event = rowEvents.get(target);
++  if (!event) return;
++  selectEventFromClick(event, [], {});     // plain single selection, updates the details pane
++  syncSelectionUI();
++  target.scrollIntoView({ block: "center" });
++}
++
++prevHitBtn.addEventListener("click", () => navigateHit(-1));
++nextHitBtn.addEventListener("click", () => navigateHit(1));
++document.addEventListener("keydown", ev => {
++  if (ev.key !== "F3") return;
++  ev.preventDefault();
++  navigateHit(ev.shiftKey ? -1 : 1);
++});
++
++function onSearchOptionsChanged() {
++  syncSearchFieldBoxes();
++  try { chrome.storage.local.set({ [SEARCH_OPTIONS_KEY]: searchOptions }); } catch (_) {}
++  rerunSearch();
++}
++
++for (const [name, box] of Object.entries(optionBoxes)) {
++  box.addEventListener("change", () => {
++    searchOptions[name] = box.checked;
++    onSearchOptionsChanged();
++  });
++}
++
++installLeftPane();
++
+ document.querySelectorAll("thead th[data-sort]").forEach(th => {
+   th.addEventListener("click", () => {
+     const next = th.dataset.sort;
+diff -ruN orig_zip/manifest.json ee/manifest.json
+--- orig_zip/manifest.json	2026-12-18 23:42:01.000000000 +0000
++++ ee/manifest.json	2026-12-20 08:03:52.645331460 +0000
+@@ -1,7 +1,7 @@
+ {
+   "manifest_version": 3,
+   "name": "Event Explorer",
+-  "version": "0.2.9",
++  "version": "0.3.3",
+   "description": "Configurable webpage event logger with a Side Panel explorer.",
+   "permissions": [
+     "declarativeNetRequest",
+@@ -32,6 +32,7 @@
+         "<all_urls>"
+       ],
+       "js": [
++        "msgpatterns.js",
+         "content.js"
+       ],
+       "run_at": "document_start",
+diff -ruN orig_zip/msgpatterns.js ee/msgpatterns.js
+--- orig_zip/msgpatterns.js	1970-01-01 00:00:00.000000000 +0000
++++ ee/msgpatterns.js	2026-12-20 08:03:52.616292421 +0000
+@@ -0,0 +1,80 @@
++// Shared string-pattern matcher for the `msg:` config directive.
++// Loaded by content.js (page postMessage events, via the manifest) and by background.js
++// (messages from other extensions, via importScripts).
++//
++//   msg: vul:visit "two words" /regex-\d+/i +required !excluded
++//
++//   plain        case-insensitive substring; the message is accepted if ANY plain pattern matches
++//   "a b"        quotes keep spaces inside one pattern
++//   /re/flags    regular expression (flags i m s u)
++//   +pattern     must ALSO match (every +pattern is required)
++//   !pattern     must NOT match (rejects the message)
++//   * or message accept everything (the old `msg: message` meaning); combine with ! to exclude
++//
++// Several msg: lines are OR-ed: a message is accepted if any line accepts it.
++(function (root) {
++  "use strict";
++
++  const TOKEN_RE = /([!+]?)(?:"([^"]*)"|(\S+))/g;
++
++  function compileToken(body) {
++    const slash = /^\/(.+)\/([a-z]*)$/i.exec(body);
++    if (slash) return { regex: new RegExp(slash[1], slash[2].replace(/[^imsu]/gi, "")) };
++    return { text: body.toLowerCase() };
++  }
++
++  function parseValue(value) {
++    const filter = { all: false, any: [], must: [], not: [] };
++    const errors = [];
++    const re = new RegExp(TOKEN_RE.source, "g");
++    let match;
++    while ((match = re.exec(String(value || "")))) {
++      const prefix = match[1];
++      const body = match[2] !== undefined ? match[2] : match[3];
++      if (!body) continue;
++      if (!prefix && (body === "*" || body.toLowerCase() === "message")) { filter.all = true; continue; }
++      try {
++        const matcher = compileToken(body);
++        (prefix === "!" ? filter.not : prefix === "+" ? filter.must : filter.any).push(matcher);
++      } catch (error) {
++        errors.push(`Invalid pattern "${body}": ${error.message}`);
++      }
++    }
++    return { filter, errors };
++  }
++
++  function parseConfig(source) {
++    const filters = [];
++    const errors = [];
++    String(source || "").split(/\r?\n/).forEach((raw, index) => {
++      const line = raw.trim();
++      if (!line || line.startsWith("#") || line.startsWith("//")) return;
++      const match = line.match(/^msg\s*:\s*(.+)$/i);
++      if (!match) return;
++      const { filter, errors: lineErrors } = parseValue(match[1]);
++      lineErrors.forEach(message => errors.push({ line: index + 1, message }));
++      if (filter.all || filter.any.length || filter.must.length) filters.push(filter);
++    });
++    return { filters, errors };
++  }
++
++  function test(matcher, text, lower) {
++    return matcher.regex ? matcher.regex.test(text) : lower.includes(matcher.text);
++  }
++
++  function acceptsOne(filter, text, lower) {
++    if (filter.not.some(m => test(m, text, lower))) return false;
++    if (!filter.must.every(m => test(m, text, lower))) return false;
++    if (filter.all) return true;
++    if (filter.any.length) return filter.any.some(m => test(m, text, lower));
++    return filter.must.length > 0;
++  }
++
++  function accepts(filters, text) {
++    const value = String(text == null ? "" : text);
++    const lower = value.toLowerCase();
++    return Array.isArray(filters) && filters.some(filter => acceptsOne(filter, value, lower));
++  }
++
++  root.EEMsgPatterns = { parseValue, parseConfig, accepts };
++})(typeof globalThis !== "undefined" ? globalThis : self);

@@ -69,6 +69,98 @@ function isSearchFieldOn(field) {
   return field.key in searchFieldState ? searchFieldState[field.key] === true : field.def;
 }
 
+// ---- Search options, hit tracking and highlighting -------------------------------------------
+const SEARCH_OPTIONS_KEY = "eventExplorer.searchOptions.v1";
+const DETAILS_PLACEHOLDER = "Select an event row to inspect its full record.";
+let searchOptions = { showNonHits: false, imageOnly: false, highlight: true };
+let lastHitSet = new WeakSet();                 // events that matched the query in the last getVisibleEvents()
+let hlState = { terms: [], keys: new Set() };   // lowercase terms + searched field keys of the last search
+let lastDetails = null;                         // { event, mode } currently shown in the details pane
+const rowEvents = new WeakMap();                // <tr> -> event
+const SEARCH_COLUMN_KEYS = ["timestamp", "localTimestamp", "account", "source", "type", "selector", "tag", "id", "class", "depth", "groupId"];
+
+function eventHasImage(event) {
+  return eventImageAssets(event).some(asset => asset && asset.status !== "failed");
+}
+
+function hitRanges(text, terms) {
+  const lower = text.toLowerCase();
+  if (lower.length !== text.length) return [];   // rare Unicode case-mapping; skip highlighting, matching is unaffected
+  const ranges = [];
+  for (const term of terms) {
+    if (!term) continue;
+    let at = lower.indexOf(term);
+    while (at !== -1) {
+      ranges.push([at, at + term.length]);
+      at = lower.indexOf(term, at + term.length);
+    }
+  }
+  if (!ranges.length) return ranges;
+  ranges.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const merged = [ranges[0].slice()];
+  for (const [start, end] of ranges.slice(1)) {
+    const last = merged[merged.length - 1];
+    if (start <= last[1]) last[1] = Math.max(last[1], end);
+    else merged.push([start, end]);
+  }
+  return merged;
+}
+
+function highlightNodes(text, ranges) {
+  const nodes = [];
+  let pos = 0;
+  for (const [start, end] of ranges) {
+    if (start > pos) nodes.push(document.createTextNode(text.slice(pos, start)));
+    const mark = document.createElement("mark");
+    mark.className = "hit";
+    mark.textContent = text.slice(start, end);
+    nodes.push(mark);
+    pos = end;
+  }
+  if (pos < text.length) nodes.push(document.createTextNode(text.slice(pos)));
+  return nodes;
+}
+
+// Fill `el` with `text`; matching parts become <mark class="hit"> (only for hit rows, in searched fields).
+function fillHighlighted(el, text, key, event) {
+  text = String(text ?? "");
+  if (!searchOptions.highlight || !hlState.terms.length || !hlState.keys.has(key) || !lastHitSet.has(event)) {
+    el.textContent = text;
+    return;
+  }
+  const ranges = hitRanges(text, hlState.terms);
+  if (!ranges.length) { el.textContent = text; return; }
+  el.replaceChildren(...highlightNodes(text, ranges));
+}
+
+function showDetails(event, mode = "fmt") {
+  lastDetails = { event, mode };
+  const text = mode === "json" ? JSON.stringify(event, null, 2) : formatEventDetails(event);
+  if (!searchOptions.highlight || !hlState.terms.length || !lastHitSet.has(event)) {
+    detailsEl.textContent = text;
+    return;
+  }
+  // Highlight inside values only, so searching e.g. "text" does not paint the JSON key names.
+  const keyPrefix = /^(\s*"(?:[^"\\]|\\.)*":\s)([\s\S]*)$/;
+  const fragment = document.createDocumentFragment();
+  const lines = text.split("\n");
+  lines.forEach((line, i) => {
+    const m = keyPrefix.exec(line);
+    const body = m ? m[2] : line;
+    if (m) fragment.append(m[1]);
+    const ranges = hitRanges(body, hlState.terms);
+    if (ranges.length) fragment.append(...highlightNodes(body, ranges));
+    else fragment.append(body);
+    if (i < lines.length - 1) fragment.append("\n");
+  });
+  detailsEl.replaceChildren(fragment);
+}
+
+function clearDetails() {
+  lastDetails = null;
+  detailsEl.textContent = DETAILS_PLACEHOLDER;
+}
+
 function activeSearchFields() {
   if (!activeSearchFieldsCache) {
     const on = SEARCH_FIELDS.filter(isSearchFieldOn);
@@ -78,6 +170,8 @@ function activeSearchFields() {
   return activeSearchFieldsCache;
 }
 let activeGoTimeId = null;
+let rowsByEventId = new Map();   // String(event.id) -> <tr>, rebuilt by render(); lets GoTime Prev/Next skip a full render
+let goTimeRowEl = null;          // the <tr> that currently carries .go-time-target
 let goTimeMatches = [];
 let goTimeIndex = -1;
 let suppressStorageRefresh = false;
@@ -128,7 +222,7 @@ function parseConfig(text) {
       const urlFilters = urlFilterAll ? [] : urlTerms.map(term => term.toLowerCase());
       let selector = selectorSpec;
       let nearestMax = 0;
-      const autoMatch = selectorSpec.match(/^autotest1\s+(.+?)\s+(\d+)$/i);
+      const autoMatch = selectorSpec.match(/^autotest[12]\s+(.+?)\s+(\d+)$/i);
       if (autoMatch) { selector = autoMatch[1].trim(); nearestMax = Number(autoMatch[2]); }
       let textTemplate = "";
       if (attrMatch) {
@@ -258,6 +352,8 @@ function matchesSearch(event, rawQuery, mode, tokens) {
 }
 
 function getVisibleEvents() {
+  lastHitSet = new WeakSet();
+  hlState = { terms: [], keys: new Set() };
   const rawQuery = searchEl.value;
   const tokens = parseSearchTokens(rawQuery);
   const fromTime = fromEl.value ? parseTimestampInput(fromEl.value) : null;
@@ -265,7 +361,11 @@ function getVisibleEvents() {
   if ((fromEl.value && fromTime === null) || (toEl.value && toTime === null)) return [];
   if (fromTime !== null && toTime !== null && fromTime > toTime) return [];
 
-  return allEvents.filter(event => {
+  const terms = searchMode === "RAW"
+    ? [rawQuery.toLowerCase().trim()].filter(Boolean)
+    : tokens.map(token => token.toLowerCase()).filter(Boolean);
+  const hits = new WeakSet();
+  const result = allEvents.filter(event => {
     if (sourceEl.value && event.source !== sourceEl.value) return false;
     if (fromEl.value || toEl.value) {
       const time = eventTime(event);
@@ -273,8 +373,14 @@ function getVisibleEvents() {
       if (fromTime !== null && time < fromTime) return false;
       if (toTime !== null && time > toTime) return false;
     }
-    return matchesSearch(event, rawQuery, searchMode, tokens);
+    if (searchOptions.imageOnly && !eventHasImage(event)) return false;
+    const isHit = matchesSearch(event, rawQuery, searchMode, tokens);
+    if (isHit) hits.add(event);
+    return isHit || (searchOptions.showNonHits && terms.length > 0);
   });
+  lastHitSet = hits;
+  hlState = { terms, keys: new Set(activeSearchFields().map(field => field.key)) };
+  return result;
 }
 
 function updateSearchModeControls() {
@@ -584,7 +690,7 @@ function selectEventFromClick(event, visible, mouseEvent) {
   }
 
   selectedId = event.id;
-  detailsEl.textContent = formatEventDetails(event);
+  showDetails(event);
   //detailsEl.textContent = JSON.stringify(event, null, 2);
 }
 
@@ -634,7 +740,7 @@ function makeRowEditor(event, textCell, row) {
   editBtn.title = "Edit this event record";
   const display = document.createElement("div");
   display.className = "cellClamp";
-  display.textContent = eventDisplayText(event);
+  fillHighlighted(display, eventDisplayText(event), "text", event);
   const editor = document.createElement("div");
   editor.className = "rowEditor";
   editor.hidden = true;
@@ -701,7 +807,7 @@ function makeRowEditor(event, textCell, row) {
       if (patch.timestamp !== undefined) event.timestamp = patch.timestamp;
       if (patch.localTimestamp !== undefined) event.localTimestamp = patch.localTimestamp;
       if (patch.tabId !== undefined) event.tabId = patch.tabId;
-      display.textContent = eventDisplayText(event);
+      fillHighlighted(display, eventDisplayText(event), "text", event);
       display.title = display.textContent;
       const date = event.timestamp ? new Date(event.timestamp) : null;
       const validDate = date && !Number.isNaN(date.getTime());
@@ -710,13 +816,13 @@ function makeRowEditor(event, textCell, row) {
         event.selector || "", event.tagName || event.target?.tag || "", event.idAttribute || event.target?.id || "",
         event.className || event.target?.className || "", event.depth == null ? "" : String(event.depth), event.groupId || ""];
       rowValues.forEach((value, index) => {
-        if (row.cells[index]) { row.cells[index].textContent = value; row.cells[index].title = value; }
+        if (row.cells[index]) { fillHighlighted(row.cells[index], value, SEARCH_COLUMN_KEYS[index], event); row.cells[index].title = value; }
       });
       const pageUrlCell = row.querySelector('[data-col="pageUrl"]');
-      if (pageUrlCell) { pageUrlCell.textContent = event.pageUrl || ""; pageUrlCell.title = event.pageUrl || ""; }
+      if (pageUrlCell) { fillHighlighted(pageUrlCell, event.pageUrl || "", "pageUrl", event); pageUrlCell.title = event.pageUrl || ""; }
       area.value = eventEditText(event);
       editor.hidden = true; display.hidden = false; editBtn.hidden = false;
-      if (selectedId === event.id) detailsEl.textContent = formatEventDetails(event);
+      if (selectedId === event.id) showDetails(event);
       statusEl.textContent = "Event updated.";
     } catch (error) {
       pendingKeys.forEach(key => pendingLocalEditStorageKeys.delete(key));
@@ -736,6 +842,7 @@ function syncSelectionUI() {
     tr.classList.toggle("selected", isSelected);
   }
   updateSelectionControls();
+  updateHitStatus();
 }
 
 function render() {
@@ -756,17 +863,28 @@ function render() {
   });
 
   rowsEl.replaceChildren();
+  rowsByEventId = new Map();
+  goTimeRowEl = null;
   let activeRow = null;
+  const termsOn = hlState.terms.length > 0;
+  let hitCount = 0;
   for (const event of visible) {
     const tr = document.createElement("tr");
     const selectionKey = eventSelectionKey(event);
     tr.dataset.eventId = String(event.id ?? "");
     tr.dataset.selectionKey = selectionKey;
+    rowEvents.set(tr, event);
+    if (event.id != null) rowsByEventId.set(String(event.id), tr);
+    if (termsOn) {
+      if (lastHitSet.has(event)) { tr.dataset.hit = "1"; hitCount++; }
+      else tr.classList.add("nonhit");
+    }
     if (event.id === selectedId) tr.classList.add("selected");
     if (selectedEventIds.has(selectionKey)) tr.classList.add("multi-selected");
     if (event.id === activeGoTimeId) {
       tr.classList.add("go-time-target");
       activeRow = tr;
+      goTimeRowEl = tr;
     }
 
     const date = event.timestamp ? new Date(event.timestamp) : null;
@@ -803,7 +921,7 @@ function render() {
       if (i === 12) {                             // Text column + row-local editor
         makeRowEditor(event, td, tr);
       } else {
-        td.textContent = value;
+        fillHighlighted(td, value, rowColumnKeys[i], event);
       }
       tr.appendChild(td);
     });
@@ -822,10 +940,12 @@ function render() {
   // New row cells must inherit the persisted visibility and widths after every render.
   applyColumnSettings();
   emptyEl.hidden = visible.length > 0;
-  countEl.textContent = `${visible.length} / ${allEvents.length} events`;
+  countEl.textContent = termsOn && searchOptions.showNonHits
+    ? `${hitCount} hits \u00b7 ${visible.length} / ${allEvents.length} events`
+    : `${visible.length} / ${allEvents.length} events`;
   if (selectedId && !visible.some(e => e.id === selectedId)) {
     selectedId = null;
-    detailsEl.textContent = "Select an event row to inspect its full record.";
+    clearDetails();
   }
   if (activeGoTimeId && !visible.some(e => e.id === activeGoTimeId)) {
     activeGoTimeId = null;
@@ -840,9 +960,27 @@ function render() {
   }
   if (selectionAnchorId != null && !visibleIds.has(selectionAnchorId)) selectionAnchorId = null;
   updateSelectionControls();
+  if (lastDetails && selectedId != null) {
+    const current = visible.find(item => item.id === selectedId);
+    if (current) showDetails(current, lastDetails.mode);   // re-apply highlight for the new query
+  }
+  updateHitStatus();
   if (activeRow && activeGoTimeId) {
     requestAnimationFrame(() => activeRow.scrollIntoView({ block: "center", behavior: "smooth" }));
   }
+}
+
+// Move the GoTime marker (and selection styling) to `event` without rebuilding the table.
+// Returns false when the event has no row in the current table, so the caller can fall back to render().
+function markGoTimeRow(event) {
+  const tr = event ? rowsByEventId.get(String(event.id)) : null;
+  if (goTimeRowEl && goTimeRowEl !== tr) goTimeRowEl.classList.remove("go-time-target");
+  if (!tr) { goTimeRowEl = null; return false; }
+  tr.classList.add("go-time-target");
+  goTimeRowEl = tr;
+  syncSelectionUI();                                   // selected / multi-selected classes + controls
+  tr.scrollIntoView({ block: "center", behavior: "smooth" });
+  return true;
 }
 
 function navigateGoTime(direction) {
@@ -856,9 +994,9 @@ function navigateGoTime(direction) {
   const event = goTimeMatches[goTimeIndex];
   activeGoTimeId = event.id;
   selectedId = event.id;
-  detailsEl.textContent = JSON.stringify(event, null, 2);
+  showDetails(event, "json");
   goTimeStatusEl.textContent = `Event ${goTimeIndex + 1} of ${goTimeMatches.length}`;
-  render();
+  if (!markGoTimeRow(event)) render();   // normally only two rows change; full render is the fallback
 }
 
 function goToNearestTime() {
@@ -878,7 +1016,7 @@ function goToNearestTime() {
     goTimeMatches = [];
     goTimeIndex = -1;
     goTimeStatusEl.textContent = "No matching events in the current search/time range.";
-    render();
+    markGoTimeRow(null);        // just clears the old marker
     return;
   }
 
@@ -898,9 +1036,9 @@ function goToNearestTime() {
   const event = goTimeMatches[goTimeIndex];
   activeGoTimeId = event.id;
   selectedId = event.id;
-  detailsEl.textContent = JSON.stringify(event, null, 2);
+  showDetails(event, "json");
   goTimeStatusEl.textContent = `Nearest: ${formatTimestampInput(new Date(candidates[bestIndex].time))} (difference ${Math.round(bestDistance / 1000)}s)`;
-  render();
+  if (!markGoTimeRow(event)) render();
 }
 
 async function saveFilters() {
@@ -1043,7 +1181,7 @@ document.getElementById("clearBtn").addEventListener("click", async () => {
   allEvents = [];
   selectedId = null;
   clearEventSelection();
-  detailsEl.textContent = "Select an event row to inspect its full record.";
+  clearDetails();
   statusEl.textContent = "Event log cleared";
   render();
 });
@@ -1113,9 +1251,8 @@ deleteSelectedBtn.addEventListener("click", async () => {
       selectedId = next?.id || null;
     }
     const selectedEvent = allEvents.find(event => event.id === selectedId);
-    detailsEl.textContent = selectedEvent
-      ? JSON.stringify(selectedEvent, null, 2)
-      : "Select an event row to inspect its full record.";
+    if (selectedEvent) showDetails(selectedEvent, "json");
+    else clearDetails();
     statusEl.textContent = `Deleted ${result.deleted || 0} of ${keys.length} selected ${noun}`;
     render();
   } catch (error) {
@@ -1516,6 +1653,14 @@ async function loadLeftPaneSettings() {
       activeSearchFieldsCache = null;
     }
   } catch (_) {}
+  try {
+    const saved = (await chrome.storage.local.get(SEARCH_OPTIONS_KEY))[SEARCH_OPTIONS_KEY];
+    if (saved && typeof saved === "object") {
+      for (const name of Object.keys(searchOptions)) {
+        if (typeof saved[name] === "boolean") searchOptions[name] = saved[name];
+      }
+    }
+  } catch (_) {}
   syncSearchFieldBoxes();
 }
 
@@ -1528,7 +1673,9 @@ function syncSearchFieldBoxes() {
   }
   const total = SEARCH_FIELDS.length;
   const differsFromDefault = SEARCH_FIELDS.some(field => isSearchFieldOn(field) !== field.def);
-  searchInTabLabelEl.textContent = differsFromDefault ? `Search in (${on}/${total})` : "Search in";
+  for (const [name, box] of Object.entries(optionBoxes)) box.checked = searchOptions[name];
+  const optionsDiffer = searchOptions.showNonHits || searchOptions.imageOnly || !searchOptions.highlight;
+  searchInTabLabelEl.textContent = (differsFromDefault ? `Search (${on}/${total})` : "Search") + (optionsDiffer ? " \u2022" : "");
   searchInHintEl.textContent = on === 0
     ? "Nothing ticked: searching all fields."
     : differsFromDefault ? `Searching ${on} of ${total} fields.` : "Default selection.";
@@ -1539,6 +1686,10 @@ async function onSearchFieldsChanged() {
   syncSearchFieldBoxes();
   try { await chrome.storage.local.set({ [SEARCH_FIELDS_KEY]: searchFieldState }); } catch (_) {}
   if (!searchEl.value) return;       // nothing to re-run
+  rerunSearch();
+}
+
+function rerunSearch() {
   clearTimeout(searchTimer);
   clearEventSelection();
   activeGoTimeId = null;
@@ -1608,6 +1759,73 @@ function installLeftPane() {
     saveLeftPaneSettings();
   });
   window.addEventListener("resize", () => setLeftPaneWidth(leftPaneWidth));
+}
+
+// ---- Options (left pane) and hit navigation ----------------------------------------------------
+const prevHitBtn = document.getElementById("prevHitBtn");
+const nextHitBtn = document.getElementById("nextHitBtn");
+const hitStatusEl = document.getElementById("hitStatus");
+const optionBoxes = {
+  showNonHits: document.getElementById("optShowNonHits"),
+  imageOnly: document.getElementById("optImageOnly"),
+  highlight: document.getElementById("optHighlight")
+};
+
+function hitRows() {
+  return [...rowsEl.querySelectorAll('tr[data-hit="1"]')];
+}
+
+function updateHitStatus() {
+  const rows = hitRows();
+  const selected = rowsEl.querySelector("tr.selected");
+  const index = selected ? rows.indexOf(selected) : -1;
+  prevHitBtn.disabled = nextHitBtn.disabled = rows.length === 0;
+  hitStatusEl.textContent = rows.length ? `${index >= 0 ? index + 1 : "\u2013"}/${rows.length}` : (hlState.terms.length ? "0 hits" : "");
+}
+
+function navigateHit(direction) {
+  const rows = hitRows();
+  if (!rows.length) return;
+  const selected = rowsEl.querySelector("tr.selected");
+  let target;
+  if (!selected) {
+    target = direction > 0 ? rows[0] : rows[rows.length - 1];
+  } else {
+    const index = rows.indexOf(selected);
+    if (index >= 0) {
+      target = rows[(index + direction + rows.length) % rows.length];
+    } else {                      // selected row is a non-hit: go to the nearest hit before/after it
+      const after = rows.filter(row => selected.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING);
+      const before = rows.filter(row => selected.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_PRECEDING);
+      target = direction > 0 ? (after[0] || rows[0]) : (before[before.length - 1] || rows[rows.length - 1]);
+    }
+  }
+  const event = rowEvents.get(target);
+  if (!event) return;
+  selectEventFromClick(event, [], {});     // plain single selection, updates the details pane
+  syncSelectionUI();
+  target.scrollIntoView({ block: "center" });
+}
+
+prevHitBtn.addEventListener("click", () => navigateHit(-1));
+nextHitBtn.addEventListener("click", () => navigateHit(1));
+document.addEventListener("keydown", ev => {
+  if (ev.key !== "F3") return;
+  ev.preventDefault();
+  navigateHit(ev.shiftKey ? -1 : 1);
+});
+
+function onSearchOptionsChanged() {
+  syncSearchFieldBoxes();
+  try { chrome.storage.local.set({ [SEARCH_OPTIONS_KEY]: searchOptions }); } catch (_) {}
+  rerunSearch();
+}
+
+for (const [name, box] of Object.entries(optionBoxes)) {
+  box.addEventListener("change", () => {
+    searchOptions[name] = box.checked;
+    onSearchOptionsChanged();
+  });
 }
 
 installLeftPane();

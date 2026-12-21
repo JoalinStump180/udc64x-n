@@ -233,3 +233,53 @@ Row click (0.3.1)
 -----------------
 Clicking a row now only restyles the existing rows (syncSelectionUI) instead of rebuilding the whole
 table, so open row editors, scroll position and the Go-time scroll are left alone.
+
+Search options and hit navigation (0.3.2)
+-----------------------------------------
+Left pane, "Search" tab, Options group:
+  - Also show non-hit items: non-matching rows stay in the list (dimmed); matching rows are marked.
+  - Search in items that have image only: only rows that show a thumbnail are considered (works with an empty query too).
+  - Highlight hits: matching text is marked pure green in the list and in the Details tab.
+The top bar has previous/next hit buttons (also F3 / Shift+F3) with a "n/total" counter.
+
+
+msg: patterns and messages from other extensions (0.3.3)
+--------------------------------------------------------
+  msg: vul:visit "two words" /regex-\d+/i +required !excluded
+
+  plain      case-insensitive substring; a message is accepted if ANY plain pattern matches
+  "a b"      quotes keep spaces inside one pattern
+  /re/flags  regular expression (flags i m s u)
+  +pattern   must ALSO match (all + patterns are required)
+  !pattern   must NOT match
+  * (or message)  accept everything (the old `msg: message`); add ! patterns to exclude
+Several msg: lines are OR-ed. No msg: line = nothing is recorded.
+
+The same lines filter two channels:
+  - page window.postMessage events (matched against "<origin> <data preview>")
+  - messages from OTHER extensions (chrome.runtime.sendMessage(<this extension's id>, ...)).
+    These are matched against a short header: the message's type, its tag and the sender's
+    extension id (or the whole text if the message is a plain string). They are stored as
+    source EXT events; the full payload is in the details under external.payload.
+    Example sender: chrome.runtime.sendMessage(EE_ID, { type: "VUL_SEND_ITEM", tag: "vul:visit", record: rec })
+    with this config line:  msg: vul:visit
+    Pin one sender: msg: vul:visit +<sender extension id>
+
+
+autotest2: ancestor chain text (0.3.4)
+--------------------------------------
+  logdiv: autotest2 <selector> <maxChars> [urlfilter: ...] [attr: ...]
+
+The recorded text is the clicked (matched) element's text first, then its parent's, then its
+grandparent's and so on, joined with "--":   own text--parent text--grandparent text
+- Each level is that element's whole text (so outer levels repeat the inner words).
+- Levels whose text equals the previous level's text (plain wrapper divs) are skipped.
+- Climbing stops before <body>, after 30 levels, or before the total would exceed <maxChars>;
+  the first level is always kept (cut to <maxChars>).
+- linkText and href are recorded as for autotest1. autotest1 is unchanged.
+
+GoTime Prev/Next without a full render (0.3.5)
+----------------------------------------------
+GoTime, Prev and Next now move the yellow marker and the selection between two existing rows
+(rowsByEventId lookup + syncSelectionUI) instead of rebuilding the whole table. render() is only
+used as a fallback when the target event has no row in the current table.

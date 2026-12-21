@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Event Explorer",
-  "version": "0.3.1",
+  "version": "0.3.5",
   "description": "Configurable webpage event logger with a Side Panel explorer.",
   "permissions": [
     "declarativeNetRequest",
@@ -32,6 +32,7 @@
         "<all_urls>"
       ],
       "js": [
+        "msgpatterns.js",
         "content.js"
       ],
       "run_at": "document_start",

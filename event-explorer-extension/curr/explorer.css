@@ -219,3 +219,12 @@ thead th .columnResizeHandle:hover { background: rgba(80, 140, 210, .35); }
 /* Multiple offline-captured images stay together in their event row. */
 .thumbGallery { display:flex; align-items:flex-start; flex-wrap:wrap; gap:4px; max-width:420px; }
 .thumbGallery .thumbWrap { flex:0 0 auto; }
+
+/* Search hits */
+mark.hit { background: #00ff00; color: #000; padding: 0; border-radius: 2px; }
+tbody tr.nonhit td { opacity: .5; }
+tbody tr.nonhit:hover td { opacity: .85; }
+.hitNav { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; }
+.hitNav button { min-width: 28px; padding: 0 6px; }
+#hitStatus { min-width: 44px; color: #555; font-size: 11px; white-space: nowrap; }
+.searchInFirst { margin-top: 0; }
