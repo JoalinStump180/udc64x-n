@@ -1,7 +1,12 @@
 logdiv: ytd-account-item-renderer 
- //logdiv: ytd-comment-view-model  attr:  text $pageTitle[0:100]\n\n$target.text    ;id $target.text ; lasting_timeout:86400000
- logdiv: div.ytLockupViewModelHost  attr: id $target.text ; lasting_timeout:86400000
- //logdiv: autotest1 a[href] 200 
+ //logdiv: ytd-comment-view-model  attr:  text $target.text    ;id $target.text ; lasting_timeout:86400000
+
+// logdiv: ytd-comment-view-model  attr:  text $pageTitle[0:100]\n\n$target.text    ;id $target.text ; lasting_timeout:86400000
+ //logdiv: div.ytLockupViewModelHost  attr:  id $target.text ; lasting_timeout:86400000
+// logdiv: autotest2 a[href] 200 
+ logdiv: autotest2 * 70 attr:log_image
+llllll
+
 
 //logdiv: body
 thisaccount:msedge

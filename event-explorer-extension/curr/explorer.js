@@ -57,8 +57,8 @@ const SEARCH_FIELDS = [
   { key: "depth",          label: "Depth",           group: "col", def: true,  get: e => e.depth == null ? "" : String(e.depth) },
   { key: "groupId",        label: "Group",           group: "col", def: true,  get: e => e.groupId || "" },
   { key: "pageUrl",        label: "URL",             group: "col", def: true,  get: e => e.pageUrl || "" },
+  { key: "pageTitle",      label: "Page title",      group: "col", def: true,  get: e => e.pageTitle || "" },
   { key: "text",           label: "Text (as displayed)", group: "col", def: true, get: e => eventDisplayText(e) },
-  { key: "x:pageTitle",    label: "Page title",        group: "extra", def: true, get: e => e.pageTitle || "" },
   { key: "x:relSelector",  label: "Relative selector", group: "extra", def: true, get: e => e.relativeSelector || "" },
   { key: "x:rawText",      label: "Raw text (before text template)", group: "extra", def: true, get: e => e.target?.text || "" }
 ];
@@ -820,6 +820,8 @@ function makeRowEditor(event, textCell, row) {
       });
       const pageUrlCell = row.querySelector('[data-col="pageUrl"]');
       if (pageUrlCell) { fillHighlighted(pageUrlCell, event.pageUrl || "", "pageUrl", event); pageUrlCell.title = event.pageUrl || ""; }
+      const pageTitleCell = row.querySelector('[data-col="pageTitle"]');
+      if (pageTitleCell) { fillHighlighted(pageTitleCell, event.pageTitle || "", "pageTitle", event); pageTitleCell.title = event.pageTitle || ""; }
       area.value = eventEditText(event);
       editor.hidden = true; display.hidden = false; editBtn.hidden = false;
       if (selectedId === event.id) showDetails(event);
@@ -903,7 +905,7 @@ function render() {
     const values = [time, localts, event.account || "", event.source || "", event.type || "",
       event.selector || "", event.tagName || event.target?.tag || "", event.idAttribute || event.target?.id || "",
       event.className || event.target?.className || "", event.depth == null ? "" : String(event.depth),
-      event.groupId || "", event.pageUrl || "", eventDisplayText(event)];
+      event.groupId || "", event.pageUrl || "", event.pageTitle || "", eventDisplayText(event)];
 
     //jcxn:  each item only on a single line, exceeding part is truncated,
    if (0) values.forEach(value => {
@@ -913,12 +915,12 @@ function render() {
       tr.appendChild(td);
     });
     
-    const rowColumnKeys = ["timestamp", "localTimestamp", "account", "source", "type", "selector", "tag", "id", "class", "depth", "groupId", "pageUrl", "text"];
+    const rowColumnKeys = ["timestamp", "localTimestamp", "account", "source", "type", "selector", "tag", "id", "class", "depth", "groupId", "pageUrl", "pageTitle", "text"];
     values.forEach((value, i) => {
       const td = document.createElement("td");
       td.dataset.col = rowColumnKeys[i];
       td.title = value;
-      if (i === 12) {                             // Text column + row-local editor
+      if (rowColumnKeys[i] === "text") {          // Text column + row-local editor
         makeRowEditor(event, td, tr);
       } else {
         fillHighlighted(td, value, rowColumnKeys[i], event);
@@ -1480,7 +1482,7 @@ const COLUMN_DEFS = [
   ["timestamp", "Timestamp (UTC)"], ["localTimestamp", "LocalTS"], ["account", "Account"],
   ["source", "Source"], ["type", "Type"], ["selector", "Selector"], ["tag", "Tag"],
   ["id", "ID"], ["class", "Class"], ["depth", "Depth"], ["groupId", "Group"],
-  ["pageUrl", "URL"], ["text", "Text"], ["image", "Image"]
+  ["pageUrl", "URL"], ["pageTitle", "Page title"], ["text", "Text"], ["image", "Image"]
 ];
 let columnSettings = { visible: {}, widths: {} };
 let columnMenuEl = null;
@@ -1650,6 +1652,7 @@ async function loadLeftPaneSettings() {
       for (const field of SEARCH_FIELDS) {
         if (typeof saved[field.key] === "boolean") searchFieldState[field.key] = saved[field.key];
       }
+      if (typeof saved["x:pageTitle"] === "boolean" && typeof saved.pageTitle !== "boolean") searchFieldState.pageTitle = saved["x:pageTitle"];
       activeSearchFieldsCache = null;
     }
   } catch (_) {}

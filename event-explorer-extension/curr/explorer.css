@@ -77,8 +77,9 @@ th:nth-child(9) { width: 110px; } /* Class */
 th:nth-child(10) { width: 48px; } /* Depth */
 th:nth-child(11) { width: 105px; } /* Group */
 th:nth-child(12) { width: 220px; } /* URL */
-th:nth-child(13) { width: 196px; } /* Text */
-th:nth-child(14) { width: 196px; } /* Image */
+th:nth-child(13) { width: 200px; } /* Page title */
+th:nth-child(14) { width: 196px; } /* Text */
+th:nth-child(15) { width: 196px; } /* Image */
 .empty { padding: 25px 15px; color: #777; text-align: center; }
 .leftPane {
   --pane-width: 300px;
