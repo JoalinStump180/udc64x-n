@@ -1,0 +1,26 @@
+1.  
+
+
+ 
+add a cb: also show non-hit items
+ , if this cb is checked , if the search kw changes , do not refresh the pane , only refresh the 'hits' array internally , , 
+
+------i dont know is this simple 'logic' is robust , ?
+
+
+
+for prev hit /next hit btn, if the item is not in dom , skip them silently , 
+
+
+2 . 2. My recommendation
+I think this is worth improving.
+
+For incoming events, I would prefer an incremental update architecture:
+1. Detect the newly arrived event.
+2. Check whether it belongs to the current date range.
+3. Check whether it matches the current search and filters.
+4. Insert or update only the affected row.
+5. Update the hit count and status.
+6. Preserve scroll position, selection, and already-rendered rows.
+
+yes , avoid the unnecessary refresh ,  try add a cb to control if prepending the new incoming item , with the above approach
