@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Event Explorer</title>
+<link rel="stylesheet" href="explorer.css">
+<style>
+  [hidden] { display:none !important; }
+  .go-time-target td { background:#fff2b3 !important; border-top:2px solid #d28b00; border-bottom:2px solid #d28b00; }
+  .go-time-target td:first-child { border-left:3px solid #d28b00; }
+  .go-time-target td:last-child { border-right:3px solid #d28b00; }
+
+  .filterbar {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    padding: 7px 9px;
+    background: #fafafa;
+    border-bottom: 1px solid #ddd;
+  }
+
+  .searchToolbar,
+  .timeToolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  .searchToolbar #searchInput {
+    flex: 1 1 auto;
+    min-width: 180px;
+  }
+
+  .searchToolbar select,
+  .searchToolbar button,
+  .timeToolbar input,
+  .timeToolbar button {
+    flex-shrink: 0;
+    min-height: 28px;
+    box-sizing: border-box;
+  }
+
+  .timeToolbar input[type="text"] {
+    width: 150px;
+    flex-shrink: 0;
+  }
+
+  .timeToolbar label {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  #goTimeStatus {
+    min-width: 100px;
+    color: #666;
+    font-size: 12px;
+  }
+
+  #countLabel {
+    color: #666;
+    white-space: nowrap;
+    font-size: 11px;
+    margin-left: 4px;
+  }
+</style>
+</head>
+<body>
+  <section class="filterbar">
+    <!-- ROW 1: Search + source + relation + management -->
+    <div class="filterRow searchToolbar">
+      <input id="searchInput" type="search" placeholder="Search...">
+
+      <select id="sourceFilter" aria-label="Filter source">
+        <option value="">All sources</option>
+        <option value="DOM">DOM</option>
+        <option value="MSG">MSG</option>
+        <option value="DOM_INDEX">Indexed DOM</option>
+      </select>
+
+      <select id="searchMode" aria-label="Search relation">
+        <option value="RAW">RAW</option>
+        <option value="AND">AND</option>
+        <option value="OR">OR</option>
+      </select>
+
+      <span class="hitNav">
+        <button id="prevHitBtn" type="button" title="Previous hit (Shift+F3)" aria-label="Previous hit" disabled>&#9664;</button>
+        <button id="nextHitBtn" type="button" title="Next hit (F3)" aria-label="Next hit" disabled>&#9654;</button>
+        <span id="hitStatus" role="status" aria-live="polite"></span>
+      </span>
+    </div>
+
+    <!-- ROW 1b: management buttons, batch size and counts -->
+    <div class="filterRow searchToolbar">
+      <button id="configBtn" type="button">Config</button>
+      <button id="importBtn" type="button">Import</button>
+      <button id="clearBtn" type="button" title="Clear existing logged events; Indexed DOM records are managed separately">Clear events</button>
+      <button id="deleteSelectedBtn" type="button" class="danger" disabled>Delete selected (0)</button>
+      <button id="clearSelectionBtn" type="button" disabled>Clear selection</button>
+      <button id="saveImagesBtn" type="button" disabled>Save images (0)</button>
+      <button id="exportBtn" type="button">Export</button>
+      <button id="exportImagesBtn" type="button">Export Images</button>
+      <button id="selfTestBtn" type="button">Self-test</button>
+
+      <input id="importFile" type="file" accept=".json,application/json" hidden>
+
+      <label class="batchLabel" for="dispBatch" title="DISP_BATCH: rows drawn at first and added per scroll step. 0 = draw everything">Rows</label>
+      <input id="dispBatch" type="number" min="0" step="50" value="200" aria-label="Rows per batch (0 = all)">
+      <label class="incomingOption" title="New incoming events are inserted at the top of the Explorer, ahead of the current sort order."><input id="prependIncoming" type="checkbox"><span>Prepend incoming</span></label>
+      <span id="countLabel">0 events</span>
+    </div>
+
+    <!-- ROW 2: Time navigation -->
+    <div class="filterRow timeToolbar">
+      <label for="fromTime">From</label>
+      <input id="fromTime" type="text" placeholder="YYYYMMDD HH:MM:SS">
+      <button id="fromCalendarBtn" type="button" aria-label="Choose From date">📅</button>
+
+      <label for="toTime">To</label>
+      <input id="toTime" type="text" placeholder="YYYYMMDD HH:MM:SS">
+      <button id="toCalendarBtn" type="button" aria-label="Choose To date">📅</button>
+
+      <label for="goTime">GoTime</label>
+      <input id="goTime" type="text" placeholder="YYYYMMDD HH:MM:SS">
+      <button id="goCalendarBtn" type="button" aria-label="Choose GoTime">📅</button>
+
+      <button id="goTimeBtn" type="button" class="primary">GoTime</button>
+      <button id="prevTimeBtn" type="button">Prev</button>
+      <button id="nextTimeBtn" type="button">Next</button>
+
+      <span id="goTimeStatus" class="hint" role="status" aria-live="polite"></span>
+
+      <input id="fromPicker" type="datetime-local" step="1" hidden>
+      <input id="toPicker" type="datetime-local" step="1" hidden>
+      <input id="goPicker" type="datetime-local" step="1" hidden>
+    </div>
+  </section>
+
+  <img id="zoomPreview" alt="" hidden>
+
+  <main class="main">
+    <aside class="leftPane" id="leftPane">
+      <input checked class="leftTabInput" id="leftTab1" name="leftPaneTab" type="radio">
+      <input class="leftTabInput" id="leftTab2" name="leftPaneTab" type="radio">
+      <div class="leftTabSwitch" role="tablist" aria-label="Left pane tabs">
+        <label for="leftTab1" role="tab">Details</label>
+        <label for="leftTab2" role="tab" id="searchInTabLabel">Search</label>
+      </div>
+      <div class="leftTabPanels">
+        <section class="leftTabPanel" id="leftPanel1" role="tabpanel">
+          <pre id="details">Select an event row to inspect its full record.</pre>
+        </section>
+        <section class="leftTabPanel" id="leftPanel2" role="tabpanel">
+          <div class="searchInGroupTitle searchInFirst">Options</div>
+          <div class="searchInList">
+            <label title="Keep rows that do not match visible (dimmed); matching rows are marked"><input type="checkbox" id="optShowNonHits"><span>Also show non-hit items</span></label>
+            <label title="Only consider rows that show an image; works even with an empty search box"><input type="checkbox" id="optImageOnly"><span>Search in items that have image only</span></label>
+            <label title="Mark the matching text in green, in the list and in the details tab"><input type="checkbox" id="optHighlight" checked><span>Highlight hits (list and details)</span></label>
+          </div>
+          <div class="searchInGroupTitle">Fields to search</div>
+          <div class="searchInTools">
+            <button type="button" id="searchInAllBtn">All</button>
+            <button type="button" id="searchInNoneBtn">None</button>
+            <button type="button" id="searchInResetBtn" title="Back to the default selection">Default</button>
+          </div>
+          <div class="hint searchInHint" id="searchInHint"></div>
+          <div class="searchInGroupTitle">Columns</div>
+          <div id="searchInColumns" class="searchInList"></div>
+          <div class="searchInGroupTitle">Other fields</div>
+          <div id="searchInExtras" class="searchInList"></div>
+        </section>
+      </div>
+    </aside>
+    <div class="paneSplitter" id="paneSplitter" role="separator" aria-orientation="vertical"
+         aria-label="Resize left pane" tabindex="0" title="Drag to resize (double-click to reset)"></div>
+    <div class="tableWrap">
+      <table>
+        <thead>
+          <tr>
+            <th data-col="timestamp" data-sort="timestamp">Timestamp (UTC)</th>
+            <th data-col="localTimestamp" data-sort="localTimestamp">LocalTS (captured PC)</th>
+            <th data-col="account" data-sort="account">Account</th>
+            <th data-col="source" data-sort="source">Source</th>
+            <th data-col="type" data-sort="type">Type</th>
+            <th data-col="selector" data-sort="selector">Selector</th>
+            <th data-col="tag">Tag</th>
+            <th data-col="id">ID</th>
+            <th data-col="class">Class</th>
+            <th data-col="depth" data-sort="depth">Depth</th>
+            <th data-col="groupId" data-sort="groupId">Group</th>
+            <th data-col="pageUrl">URL</th>
+            <th data-col="pageTitle">Page title</th>
+            <th data-col="text">Text</th>
+            <th data-col="image">Image</th>
+          </tr>
+        </thead>
+        <tbody id="eventRows"></tbody>
+      </table>
+      <div id="moreFooter" class="moreFooter" hidden>
+        <span id="moreText"></span>
+        <button type="button" id="loadNextBtn" class="linkBtn">Load next batch</button> &middot;
+        <button type="button" id="loadAllBtn" class="linkBtn">Load all</button>
+      </div>
+      <div id="emptyState" class="empty">No events yet. Configure a thisaccount value and a logdiv rule, then click a matching element in a webpage.</div>
+    </div>
+
+  </main>
+
+  <footer class="statusbar">
+    <span id="statusText">Ready</span>
+    <span>Import is incremental; existing events are retained</span>
+  </footer>
+
+  <dialog id="configDialog">
+    <form method="dialog" id="configForm">
+      <div class="dialogHeader">
+        <div>
+          <div class="dialogTitle">Monitoring configuration</div>
+          <div class="hint">Any text is accepted here. Directives are interpreted by the content script. Lines starting with # or // are treated as remarks.</div>
+        </div>
+        <button type="button" class="closeBtn" id="closeConfigBtn" aria-label="Close">×</button>
+      </div>
+
+      <textarea id="configText" spellcheck="false" aria-label="Configuration"></textarea>
+      <div class="syntaxHelp">
+        <div><code>thisaccount: msedge-123</code></div>
+        <div><code>logdiv: ytd-account-item-renderer</code></div>
+        <div><code>logdiv: div.message attr: id $account$target.id$target.text ; lasting_timeout:86400000</code></div>
+        <div><code>logdiv: ytd-rich-item-renderer attr: image img#img</code></div>
+        <div><code>logdiv: .post-card attr: auto</code> — capture every image in the matched container for offline display.</div>
+        <div><code>logdiv: div.message attr: text $target.text[0:30]\n$target.className</code></div>
+        <div><code>msg: message</code></div>
+        <div class="hint">lasting_timeout is milliseconds (ms). Use ID Macro Help for available event fields and examples.</div>
+        <div class="helpButtonRow"><button type="button" id="macroHelpBtn">ID Macro Help</button></div>
+      </div>
+      <div id="configErrors" class="errors" role="alert"></div>
+      <div class="dialogActions">
+        <button type="button" id="cancelConfigBtn">Cancel</button>
+        <button type="button" class="primary" id="applyConfigBtn">Apply configuration</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="macroHelpDialog">
+    <form method="dialog" id="macroHelpForm">
+      <div class="dialogHeader">
+        <div>
+          <div class="dialogTitle">ID Macro Help</div>
+          <div class="hint">Macro paths are resolved against the captured event object. Fields vary by event type; missing fields resolve to an empty string.</div>
+        </div>
+        <button type="button" class="closeBtn" id="closeMacroHelpBtn" aria-label="Close">×</button>
+      </div>
+      <textarea id="macroHelpText" spellcheck="false" readonly aria-label="ID macro reference">Common event fields
+$id
+$account
+$source
+$type
+$directive (DOM events)
+$selector
+$pageUrl
+$pageTitle
+$timestamp
+$localTimestamp
+$tabId
+$target (object)
+$message (MSG events, object)
+
+DOM target fields
+$target.selector
+$target.tag
+$target.id
+$target.className
+$target.text
+$target.outerHTML
+$target.imageUrl
+
+Message fields (when source is MSG)
+$message.origin
+$message.data
+
+Nested object / array example
+$message.data.items.0.name
+
+Character range (any macro that ends in a text value)
+$target.text[0:20]   first 20 characters (end is exclusive)
+$target.text[:20]    first 20 characters
+$target.text[5:]     from character 5 to the end
+$target.text[-10:]   last 10 characters
+Applies to the id attribute and to the text attribute. Counted after whitespace is collapsed.
+
+Text column template (attribute: text)
+logdiv: div.message attr: text $target.text[0:30]\n$target.className ; id $account$target.id
+- The two characters \n become a line break. ";" separates attributes, so do not use it inside a template.
+- The template is applied when the table is drawn, using the saved config: editing the rule re-styles old rows too.
+- Rows are matched to a rule by their selector. A row whose selector has no text template shows target.text.
+- $id, $timestamp and $localTimestamp are fine here (the warning below is only for duplicate identities).
+
+Example rule
+logdiv: div.message attr: id $account$target.id$target.text ; lasting_timeout:86400000
+
+Important:
+- Macro names are case-sensitive and use the exact event property spelling.
+- $id is the event's generated unique ID; use $target.id for the HTML element ID.
+- Avoid $timestamp, $localTimestamp, and $id in duplicate identities because they change for each capture.
+- lasting_timeout is milliseconds (ms); 86400000 = 24 hours.
+- A timeout of 0 disables time-based duplicate suppression.</textarea>
+      <div class="dialogActions">
+        <button type="button" id="copyMacroHelpBtn">Copy reference</button>
+        <button type="button" class="primary" id="doneMacroHelpBtn">Done</button>
+      </div>
+      <div id="macroHelpStatus" class="hint" role="status" aria-live="polite"></div>
+    </form>
+  </dialog>
+
+  <script src="explorer.js"></script>
+</body>
+</html>
