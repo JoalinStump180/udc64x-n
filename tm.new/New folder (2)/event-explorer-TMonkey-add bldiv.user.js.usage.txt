@@ -1,0 +1,1 @@
+logdiv: ytd-comment-thread-renderer attr: exclude span#published-time-text, ytd-tri-state-button-view-model; exclude div#toolbar.style-scope.ytd-comment-engagement-bar

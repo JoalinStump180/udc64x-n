@@ -1,0 +1,94 @@
+{
+  "format": "event-explorer",
+  "version": 1,
+  "exportedAt": "2026-12-18T01:44:04.686Z",
+  "config": "logdiv: ytd-account-item-renderer \n logdiv: ytd-comment-view-model  attr:  text $pageTitle[0:100]\\n\\n$target.text    ;id $target.text ; lasting_timeout:86400000\n logdiv: div.ytLockupViewModelHost  attr: id $target.text ; lasting_timeout:86400000\n \n\n//logdiv: body\nthisaccount:msedge\n//msg:message\n\n\n ",
+  "events": [
+    {
+      "account": "msedge",
+      "directive": "logdiv",
+      "id": "1797557983592-h4p6re",
+      "localTimestamp": "20261218 09:39:43",
+      "pageTitle": "20261218 time093635 myaccount - Insight Archive | 洞见录@InsightArchive2026 ----刘仲敬谈技术、媒体与政治控制·第四辑｜互联网打破垄断，还是造出新的守门人？｜访谈1–326核心观点合集[20261218] https://www.youtube.com/watch?v=RGYpZaVV8LQ",
+      "pageUrl": "https://www.youtube.com/watch?v=RGYpZaVV8LQ",
+      "selector": "div.ytLockupViewModelHost",
+      "source": "DOM",
+      "tabId": 1116915511,
+      "target": {
+        "className": "ytLockupViewModelHost ytLockupViewModelHorizontal content-id-qNqNJ-OP0Zs ytLockupViewModelCompact ytLockupViewModelUpdatedCompactPadding ytLockupViewModelFlexNone",
+        "id": "",
+        "outerHTML": "<div class=\"ytLockupViewModelHost ytLockupViewModelHorizontal content-id-qNqNJ-OP0Zs ytLockupViewModelCompact ytLockupViewModelUpdatedCompactPadding ytLockupViewModelFlexNone\" style=\"--yt-lockup-metadata-themed-menu-button-additive-background: rgba(201,130,69,0.129);\"><yt-touch-feedback-shape aria-hidden=\"true\" class=\"ytSpecTouchFeedbackShapeHost ytSpecTouchFeedbackShapeTouchResponse ytSpecTouchFeedbackShapeThumbnailSizeLarge ytSpecTouchFeedbackShapeTriggerEvents ytSpecTouchFeedbackShapeHovered\" style=\"margin: -6px;\"><div class=\"ytSpecTouchFeedbackShapeHoverEffect\" style=\"background: rgba(201, 130, 69, 0.13);\"></div><div class=\"ytSpecTouchFeedbackShapeStroke\" style=\"border-color: rgba(201, 130, 69, 0.13);\"></div><div class=\"ytSpecTouchFeedbackShapeFill\" style=\"background-color: rgba(201, 130, 69, 0.13);\"></div></yt-touch-feedback-shape><a href=\"/watch?v=qNqNJ-OP0Zs&amp;pp=ugUEEgJqYQ%3D%3D\" rel=\"nofollow\" class=\"ytLockupViewModelContentImage\" tabindex=\"-1\" aria-hidden=\"true\" style=\"width: 62.5%;\"><yt-thumbnail-view-model class=\"ytThumbnailViewModelHost ytThumbnailViewModelAspectRatio16By9 ytThumbnailViewModelMedium\"><div class=\"ytThumbnailViewModelImage\"><img class=\"ytCoreImageHost ytCoreImageFillParentHeight ytCoreImageFillParentWidth ytCoreImageContentModeScaleAspectFill ytCoreImageLoaded\" alt=\"\" src=\"https://i.ytimg.com/vi/qNqNJ-OP0Zs/hqdefault.jpg?sqp=-oaymwEnCNACELwBSFryq4qpAxkIARUAAIhCGAHYAQHiAQoIGBACGAY4AUAB&amp;rs=AOn4CLCIyOT-bVz9-oSrVXLim3Qxghn6Jg\"></div><yt-thumbnail-bottom-overlay-view-model class=\"ytThumbnailBottomOverlayViewModelHost\"><div class=\"ytThumbnailBottomOverlayViewModelBadgeContainer ytThumbnailBottomOverlayViewModelBadgeContainerMedium\"><yt-thumbnail-badge-view-model class=\"ytThumbnailBadgeViewModelHost ytThumbnailBottomOverlayViewModelBadge\"><badge-shape class=\"ytBadgeShapeHost ytBadgeShapeThumbnailDefault ytBadgeShapeThumbnailBadge ytBadgeShapeModern ytBadgeShapeTypography\" role=\"img\" aria-label=\"1分钟23秒钟\"><div class=\"ytBadgeShapeText\" aria-hidden=\"true\">1:23</div></badge-shape></yt-thumbnail-badge-view-model></div></yt-thumbnail-bottom-overlay-view-model><!----><yt-thumbnail-overlay-badge-view-model class=\"ytThumbnailOverlayBadgeViewModelHost ytThumbnailOverlayBadgeViewModelTopStart ytThumbnailOverlayBadgeViewModelMedium\"><yt-thumbnail-badge-view-model class=\"ytThumbnailBadgeViewModelHost ytThumbnailOverlayBadgeViewModelBadge\"><badge-shape class=\"ytBadgeShapeHost ytBadgeShapeThumbnailSpecial ytBadgeShapeThumbnailBadge ytBadgeShapeModern ytBadgeShapeTypography\" role=\"img\" aria-label=\"新\"><div class=\"ytBadgeShapeText\" aria-hidden=\"true\">新</div></badge-shape></yt-thumbnail-badge-view-model></yt-thumbnail-overlay-badge-view-model><!----><!----><!----><!----><animated-thumbnail-overlay-view-model class=\"ytAnimatedThumbnailOverlayViewModelHost\"><img class=\"ytCoreImageHost ytCoreImageFillParentHeight ytCoreImageFillParentWidth ytCoreImageContentModeScaleAspectFill ytCoreImageLoaded\" alt=\"\" src=\"https://i.ytimg.com/an_webp/qNqNJ-OP0Zs/mqdefault_6s.webp?du=3000&amp;sqp=CMqVktkG&amp;rs=AOn4CLBo3MHeLpzSKtDql0txpVMAS5WtQw\"></animated-thumbnail-overlay-view-model><!----></yt-thumbnail-view-model></a><div class=\"ytLockupViewModelMetadata\"><yt-lockup-metadata-view-model class=\"ytLockupMetadataViewModelHost ytLockupMetadataViewModelHorizontal ytLockupMetadataViewModelTitleMaxLines3 ytLockupMetadataViewModelCompact ytLockupMetadataViewModelMoveLockupOverflowMenuToBottomRight ytLockupMetadataViewModelHasMenuButton\"><div class=\"ytLockupMetadataViewModelAvatar\"><yt-decorated-avatar-view-model class=\"ytDecoratedAvatarViewModelHost\"><yt-avatar-shape><div class=\"ytSpecAvatarShapeHost ytSpecAvatarShapeButton ytSpecAvatarShapeButtonMedium ytSpecAvatarShapeTappable\" aria-label=\"前往频道：ANNnewsCH\" role=\"button\" tabindex=\"0\"><div class=\"\"><div class=\"ytSpecAvatarShapeAvatarSizeMedium\"><img class=\"ytCoreImageHost ytSpecAvatarShapeImage ytCoreImageFillParentHeight ytCoreImageFillParentWidth ytCoreImageContentModeScaleToFill\" alt=\"\"><di",
+        "selector": "div.ytLockupViewModelHost",
+        "tag": "DIV",
+        "text": "1:23 新 70歳女性に催涙スプレーとテーザー 批判相次ぎ警察署全員が辞職 米オクラホマ州【知っておきたい！】【グッド！モーニング】(2026年12月16日) ANNnewsCH 4.4万 2天前"
+      },
+      "timestamp": "2026-12-18T01:39:43.592Z",
+      "type": "click"
+    },
+    {
+      "account": "msedge",
+      "directive": "logdiv",
+      "id": "1797558160626-g71oun",
+      "localTimestamp": "20261218 09:42:40",
+      "pageTitle": "20261218 time093947 myaccount - ANNnewsCH@ANNnewsCH ----70歳女性に催涙スプレーとテーザー　批判相次ぎ警察署全員が辞職　米オクラホマ州【知っておきたい！】【グッド！モーニング】(2026年12月16日)[20261218] https://www.youtube.com/watch?v=qNqNJ-OP0Zs",
+      "pageUrl": "https://www.youtube.com/watch?v=qNqNJ-OP0Zs",
+      "selector": "div.ytLockupViewModelHost",
+      "source": "DOM",
+      "tabId": 1116915511,
+      "target": {
+        "className": "ytLockupViewModelHost ytLockupViewModelHorizontal content-id-CpzB4iU4oVU ytLockupViewModelCompact ytLockupViewModelUpdatedCompactPadding ytLockupViewModelFlexNone",
+        "id": "",
+        "outerHTML": "<div class=\"ytLockupViewModelHost ytLockupViewModelHorizontal content-id-CpzB4iU4oVU ytLockupViewModelCompact ytLockupViewModelUpdatedCompactPadding ytLockupViewModelFlexNone\" style=\"--yt-lockup-metadata-themed-menu-button-additive-background: rgba(201,91,69,0.129);\"><yt-touch-feedback-shape aria-hidden=\"true\" class=\"ytSpecTouchFeedbackShapeHost ytSpecTouchFeedbackShapeTouchResponse ytSpecTouchFeedbackShapeThumbnailSizeMedium ytSpecTouchFeedbackShapeTriggerEvents ytSpecTouchFeedbackShapeHovered\" style=\"margin: -6px;\"><div class=\"ytSpecTouchFeedbackShapeHoverEffect\" style=\"background: rgba(201, 91, 69, 0.13);\"></div><div class=\"ytSpecTouchFeedbackShapeStroke\" style=\"border-color: rgba(201, 91, 69, 0.13);\"></div><div class=\"ytSpecTouchFeedbackShapeFill\" style=\"background-color: rgba(201, 91, 69, 0.13);\"></div></yt-touch-feedback-shape><a href=\"/watch?v=CpzB4iU4oVU\" rel=\"nofollow\" class=\"ytLockupViewModelContentImage\" tabindex=\"-1\" aria-hidden=\"true\" style=\"width: 62.5%;\"><yt-thumbnail-view-model class=\"ytThumbnailViewModelHost ytThumbnailViewModelAspectRatio16By9 ytThumbnailViewModelMedium\"><div class=\"ytThumbnailViewModelImage\"><img class=\"ytCoreImageHost ytCoreImageFillParentHeight ytCoreImageFillParentWidth ytCoreImageContentModeScaleAspectFill ytCoreImageLoaded\" alt=\"\" src=\"https://i.ytimg.com/vi/CpzB4iU4oVU/hqdefault.jpg?sqp=-oaymwEnCNACELwBSFryq4qpAxkIARUAAIhCGAHYAQHiAQoIGBACGAY4AUAB&amp;rs=AOn4CLABzKKLIM5Ii9P3gM8NDKE8WwR83g\"></div><yt-thumbnail-bottom-overlay-view-model class=\"ytThumbnailBottomOverlayViewModelHost\"><div class=\"ytThumbnailBottomOverlayViewModelBadgeContainer ytThumbnailBottomOverlayViewModelBadgeContainerMedium\"><yt-thumbnail-badge-view-model class=\"ytThumbnailBadgeViewModelHost ytThumbnailBottomOverlayViewModelBadge\"><badge-shape class=\"ytBadgeShapeHost ytBadgeShapeThumbnailDefault ytBadgeShapeThumbnailBadge ytBadgeShapeModern ytBadgeShapeTypography\" role=\"img\" aria-label=\"5分钟6秒钟\"><div class=\"ytBadgeShapeText\" aria-hidden=\"true\">5:06</div></badge-shape></yt-thumbnail-badge-view-model></div></yt-thumbnail-bottom-overlay-view-model><!----><yt-thumbnail-overlay-badge-view-model class=\"ytThumbnailOverlayBadgeViewModelHost ytThumbnailOverlayBadgeViewModelTopStart ytThumbnailOverlayBadgeViewModelMedium\"><yt-thumbnail-badge-view-model class=\"ytThumbnailBadgeViewModelHost ytThumbnailOverlayBadgeViewModelBadge\"><badge-shape class=\"ytBadgeShapeHost ytBadgeShapeThumbnailSpecial ytBadgeShapeThumbnailBadge ytBadgeShapeModern ytBadgeShapeTypography\" role=\"img\" aria-label=\"新\"><div class=\"ytBadgeShapeText\" aria-hidden=\"true\">新</div></badge-shape></yt-thumbnail-badge-view-model></yt-thumbnail-overlay-badge-view-model><!----><!----><!----><!----><animated-thumbnail-overlay-view-model class=\"ytAnimatedThumbnailOverlayViewModelHost\"><img class=\"ytCoreImageHost ytCoreImageFillParentHeight ytCoreImageFillParentWidth ytCoreImageContentModeScaleAspectFill\" alt=\"\" src=\"https://i.ytimg.com/an_webp/CpzB4iU4oVU/mqdefault_6s.webp?du=3000&amp;sqp=CMqGktkG&amp;rs=AOn4CLDM19xZnf-ackQ1F-7UGoGV4GSKFw\"></animated-thumbnail-overlay-view-model><!----></yt-thumbnail-view-model></a><div class=\"ytLockupViewModelMetadata\"><yt-lockup-metadata-view-model class=\"ytLockupMetadataViewModelHost ytLockupMetadataViewModelHorizontal ytLockupMetadataViewModelTitleMaxLines3 ytLockupMetadataViewModelCompact ytLockupMetadataViewModelMoveLockupOverflowMenuToBottomRight ytLockupMetadataViewModelHasMenuButton\"><div class=\"ytLockupMetadataViewModelAvatar\"><yt-decorated-avatar-view-model class=\"ytDecoratedAvatarViewModelHost\"><yt-avatar-shape><div class=\"ytSpecAvatarShapeHost ytSpecAvatarShapeButton ytSpecAvatarShapeButtonMedium ytSpecAvatarShapeTappable\" aria-label=\"前往频道：NDTV Profit\" role=\"button\" tabindex=\"0\"><div class=\"\"><div class=\"ytSpecAvatarShapeAvatarSizeMedium\"><img class=\"ytCoreImageHost ytSpecAvatarShapeImage ytCoreImageFillParentHeight ytCoreImageFillParentWidth ytCoreImageContentModeScaleToFill\" alt=\"\"><div class=\"ytSpecAvatarShapeImageOverlays ytSp",
+        "selector": "div.ytLockupViewModelHost",
+        "tag": "DIV",
+        "text": "5:06 新 Xi Jinping And Japan PM's Awkward Moment Before They Finally Break The Ice | WATCH NDTV Profit 80万 2天前"
+      },
+      "timestamp": "2026-12-18T01:42:40.626Z",
+      "type": "click"
+    },
+    {
+      "account": "msedge",
+      "directive": "logdiv",
+      "id": "1797558168865-pfi3wf",
+      "localTimestamp": "20261218 09:42:48",
+      "pageTitle": "20261218 time094246 myaccount - NDTV Profit@NDTVProfitIndia ----Xi Jinping And Japan PM's Awkward Moment Before They Finally Break The Ice | WATCH[20261218] https://www.youtube.com/watch?v=CpzB4iU4oVU",
+      "pageUrl": "https://www.youtube.com/watch?v=CpzB4iU4oVU",
+      "selector": "div.ytLockupViewModelHost",
+      "source": "DOM",
+      "tabId": 1116915511,
+      "target": {
+        "className": "ytLockupViewModelHost ytLockupViewModelHorizontal content-id-vhmRGalWG8o ytLockupViewModelCompact ytLockupViewModelUpdatedCompactPadding ytLockupViewModelFlexNone",
+        "id": "",
+        "outerHTML": "<div class=\"ytLockupViewModelHost ytLockupViewModelHorizontal content-id-vhmRGalWG8o ytLockupViewModelCompact ytLockupViewModelUpdatedCompactPadding ytLockupViewModelFlexNone\" style=\"--yt-lockup-metadata-themed-menu-button-additive-background: rgba(135,135,135,0.129);\"><yt-touch-feedback-shape aria-hidden=\"true\" class=\"ytSpecTouchFeedbackShapeHost ytSpecTouchFeedbackShapeTouchResponse ytSpecTouchFeedbackShapeThumbnailSizeMedium ytSpecTouchFeedbackShapeTriggerEvents ytSpecTouchFeedbackShapeHovered\" style=\"margin: -6px;\"><div class=\"ytSpecTouchFeedbackShapeHoverEffect\" style=\"background: rgba(135, 135, 135, 0.13);\"></div><div class=\"ytSpecTouchFeedbackShapeStroke\" style=\"border-color: rgba(135, 135, 135, 0.13);\"></div><div class=\"ytSpecTouchFeedbackShapeFill\" style=\"background-color: rgba(135, 135, 135, 0.13);\"></div></yt-touch-feedback-shape><a href=\"/watch?v=vhmRGalWG8o\" rel=\"nofollow\" class=\"ytLockupViewModelContentImage\" tabindex=\"-1\" aria-hidden=\"true\" style=\"width: 62.5%;\"><yt-thumbnail-view-model class=\"ytThumbnailViewModelHost ytThumbnailViewModelAspectRatio16By9 ytThumbnailViewModelMedium\"><div class=\"ytThumbnailViewModelImage\"><img class=\"ytCoreImageHost ytCoreImageFillParentHeight ytCoreImageFillParentWidth ytCoreImageContentModeScaleAspectFill ytCoreImageLoaded\" alt=\"\" src=\"https://i.ytimg.com/vi/vhmRGalWG8o/hqdefault.jpg?sqp=-oaymwEnCNACELwBSFryq4qpAxkIARUAAIhCGAHYAQHiAQoIGBACGAY4AUAB&amp;rs=AOn4CLBX-ZCFHAGE4w3OYGqmRL20fT25ow\"></div><yt-thumbnail-bottom-overlay-view-model class=\"ytThumbnailBottomOverlayViewModelHost\"><yt-thumbnail-overlay-progress-bar-view-model class=\"ytThumbnailOverlayProgressBarHost ytThumbnailOverlayProgressBarHostMedium\"><div class=\"ytThumbnailOverlayProgressBarHostWatchedProgressBar ytThumbnailOverlayProgressBarHostUseLegacyBar\"><div class=\"ytThumbnailOverlayProgressBarHostWatchedProgressBarSegment\" style=\"width: 10%;\"></div></div></yt-thumbnail-overlay-progress-bar-view-model><div class=\"ytThumbnailBottomOverlayViewModelBadgeContainer ytThumbnailBottomOverlayViewModelBadgeContainerMedium\"><yt-thumbnail-badge-view-model class=\"ytThumbnailBadgeViewModelHost ytThumbnailBottomOverlayViewModelBadge\"><badge-shape class=\"ytBadgeShapeHost ytBadgeShapeThumbnailDefault ytBadgeShapeThumbnailBadge ytBadgeShapeModern ytBadgeShapeTypography\" role=\"img\" aria-label=\"5分钟16秒钟\"><div class=\"ytBadgeShapeIcon\" aria-hidden=\"true\"><span class=\"yt-icon-shape ytSpecIconShapeHost\"><div style=\"width: 12px; height: 12px; display: block; fill: currentcolor;\"><svg xmlns=\"http://www.w3.org/2000/svg\" height=\"12\" viewBox=\"0 0 12 12\" width=\"12\" focusable=\"false\" aria-hidden=\"true\" style=\"pointer-events: none; display: inherit; width: 100%; height: 100%;\"><path d=\"M5.5 1.383V6.88a2.25 2.25 0 101 1.871V4.6l2.743 1.647a.5.5 0 00.757-.43V3.485a.5.5 0 00-.243-.429l-3.5-2.1a.5.5 0 00-.757.427Z\"></path></svg></div></span></div><div class=\"ytBadgeShapeText\" aria-hidden=\"true\">5:16</div></badge-shape></yt-thumbnail-badge-view-model></div></yt-thumbnail-bottom-overlay-view-model><!----><!----></yt-thumbnail-view-model></a><div class=\"ytLockupViewModelMetadata\"><yt-lockup-metadata-view-model class=\"ytLockupMetadataViewModelHost ytLockupMetadataViewModelHorizontal ytLockupMetadataViewModelTitleMaxLines3 ytLockupMetadataViewModelCompact ytLockupMetadataViewModelMoveLockupOverflowMenuToBottomRight ytLockupMetadataViewModelHasMenuButton\"><div class=\"ytLockupMetadataViewModelAvatar\"><yt-avatar-stack-view-model class=\"ytAvatarStackViewModelHost ytAvatarStackViewModelTappable\" tabindex=\"0\" role=\"button\" aria-label=\"联合创作频道\"><div class=\"ytAvatarStackViewModelAvatars\"><div style=\"width: 32px; height: 32px; position: relative;\"><div style=\"position: absolute; bottom: 0px; right: 0px; width: 22px; height: 22px;\"><avatar-view-model><yt-avatar-shape><div class=\"ytSpecAvatarShapeHost ytSpecAvatarShapeButton ytSpecAvatarShapeButtonInClusterSize22\" aria-label=\"\"><div class=\"\" style=\"mask-image: url(&quot;https://www.gstatic.com/youtube/img/creator/video_",
+        "selector": "div.ytLockupViewModelHost",
+        "tag": "DIV",
+        "text": "5:16 辛島美登里「サイレント・イヴ」 / Story名曲をたずねて（ライブ演奏） 電子楽譜カノン和Midori Karashima Official YouTube Channel 111万 1个月前"
+      },
+      "timestamp": "2026-12-18T01:42:48.865Z",
+      "type": "click"
+    },
+    {
+      "id": "domidx:2",
+      "account": "IndexedDB",
+      "source": "DOM_INDEX",
+      "type": "DOM_INDEX",
+      "selector": "div#below > div.box.style-scope.ytd-watch-flexy:nth-of-type(2)",
+      "relativeSelector": "",
+      "groupId": "0b6c8a34-2e80-4019-8f06-146e56dc3cd3",
+      "depth": 3,
+      "timestamp": "2026-12-18T01:35:50.571Z",
+      "localTimestamp": "20261218 09:35:50",
+      "pageUrl": "https://www.youtube.com/watch?v=RGYpZaVV8LQ",
+      "pageTitle": "20261218 time093508 myaccount - Insight Archive | 洞见录@InsightArchive2026 ----刘仲敬谈技术、媒体与政治控制·第四辑｜互联网打破垄断，还是造出新的守门人？｜访谈1–326核心观点合集[20261218] https://www.youtube.com/watch?v=RGYpZaVV8LQ",
+      "tagName": "div",
+      "idAttribute": "",
+      "className": "box style-scope ytd-watch-flexy",
+      "target": {
+        "text": "刘仲敬谈技术、媒体与政治控制·第四辑｜互联网打破垄断，还是造出新的守门人？｜访谈1–326核心观点合集 Insight Archive | 洞见录 2080位订阅者 订阅 1 47次观看 4个月前 《刘仲敬访谈 · 技术、媒体与政治控制》 本辑围绕“互联网的新守门人”，依次讨论平台先发优势与天然垄断、平台审查与党派门卫、跨国平台的不对称权力、信息圈层与信任崩塌、技术主权与替代平台。精选18段原声，预计成片38.6分钟，来自16期访谈；全部素材来自刘仲敬访谈1–326完整正式语料，逐cue复核视频边界，并与知识分子、心理生存、世界秩序、权力夺取、香港、宗教、台湾、民主自治、家庭人口、美国政治、财政权力共十一套最新正式 authority 按实际播放区间和语义簇双重 … 更多",
+        "tag": "div",
+        "id": "",
+        "className": "box style-scope ytd-watch-flexy"
+      }
+    }
+  ]
+}

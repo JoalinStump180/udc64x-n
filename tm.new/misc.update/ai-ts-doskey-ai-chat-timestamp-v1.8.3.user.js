@@ -6,8 +6,10 @@
 // @author       Grok
 // @match        https://chatgpt.com/*
 // @match        https://chat.openai.com/*
+// @match        https://chat.openai.com/*
 // @match        *://*/*
 // @match        https://grok.com/*
+// @match       https://gemini.google.com/*
 // @match        https://x.com/i/grok*
 // @match        https://x.com/grok*
 // @run-at       document-idle
@@ -22,9 +24,12 @@
 
   const ENABLE_TS_DEFAULT = true;
   const ENABLE_BOX_DEFAULT = true;
+  if (location.href.includes('youtube.com')||location.href.includes('www.google.com')
 
+
+     ) return;
   // Start paused on every page load. Use the UI button to begin scanning.
-  let SCAN_PAUSED = true;
+  let SCAN_PAUSED = false;
 
   function gmGet(k, d) {
     try { if (typeof GM_getValue === 'function') return GM_getValue(k, d); } catch (_) {}
@@ -245,13 +250,14 @@
       found.push(...queryAllDeep('[data-message-author-role="user"]'));
       found.push(...queryAllDeep('.user-message-bubble-color'));
       found.push(...queryAllDeep('[data-user-message-bubble]'));
-    } else if (platform === 'gemini') {
+    } else  {
       found.push(...queryAllDeep('.query-text'));
       found.push(...queryAllDeep('user-query'));
-    } else {
+
       found.push(...queryAllDeep('[data-message-author-role="user"]'));
       found.push(...queryAllDeep("[data-testid='user-message']"));
       found.push(...queryAllDeep('mat-card.from-user-message-card-content'));
+         found.push(...queryAllDeep('div[data-testid="user-prompt-bubble"]'));
     }
 
     const unique = [...new Set(found)].filter((el) => el instanceof HTMLElement);
@@ -328,7 +334,7 @@
       if (!seenAlerts.has(el)) {
         seenAlerts.add(el);
         if (typeof myalert === 'function') {
-          myalert(-1, '\n[ASK]', formatStamp(ts), text.slice(0, 50));
+         // myalert(-1, '\n[ASK]', formatStamp(ts), text.slice(0, 50));
         }
       }
 
