@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Local gallery</title>
+<style>
+:root{color-scheme:light;--bg:#eef1f4;--card:#fff;--text:#17212b;--muted:#5d6b78;--accent:#0b6e8a}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#141b22;--card:#1e2832;--text:#e8edf2;--muted:#9aa8b5;--accent:#5cc3dd}}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 "Segoe UI",system-ui,sans-serif}
+header{position:sticky;top:0;background:var(--card);padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-bottom:2px solid var(--accent)}
+button,input,select{font:inherit;padding:5px 9px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px;padding:16px}
+.item{all:unset;cursor:pointer;min-width:0}
+.item:focus-visible{outline:3px solid var(--accent)}
+.item img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#000;border-radius:6px}
+.name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;margin-top:6px}
+.date{display:block;color:var(--muted)}
+footer{display:flex;gap:12px;justify-content:center;align-items:center;padding:16px}
+dialog{width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#000;color:#fff}
+dialog[open]{display:flex;flex-direction:column}
+#big{flex:1;min-height:0;width:100%;object-fit:contain}
+.bar{display:flex;gap:10px;align-items:center;padding:8px}
+#caption{flex:1;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header>
+  <label>File list (.efu) <input type="file" id="file" accept=".efu,.csv"></label>
+  <input type="search" id="q" placeholder="Search name or folder">
+  <label>From <input type="date" id="from"></label>
+  <label>To <input type="date" id="to"></label>
+  <select id="sort" aria-label="Sort order">
+    <option value="new">Newest first</option>
+    <option value="old">Oldest first</option>
+    <option value="name">Name</option>
+    <option value="size">Largest first</option>
+    <option value="rand">Random</option>
+  </select>
+  <button id="shuffle">Shuffle</button>
+</header>
+<main id="grid">Choose your .efu file to show the pictures.</main>
+<footer><button id="prev">Previous page</button><span id="info"></span><button id="next">Next page</button></footer>
+<dialog id="view">
+  <div class="bar"><span id="caption"></span><button id="back">◀</button><button id="fwd">▶</button><button id="close">Close</button></div>
+  <img id="big" alt="">
+</dialog>
+<script>
+const $ = id => document.getElementById(id);
+const PAGE = 40;
+let all = [], list = [], page = 0, current = 0;
+
+function parse(text) {
+  return text.split(/\r?\n/).slice(1).map(line => {
+    const m = line.match(/^"(.*)",(\d*),(\d*),(\d*),(\d+)$/);
+    if (!m || (+m[5] & 16) || !/\.(jpe?g|png|webp|gif|bmp)$/i.test(m[1])) return null;
+    const parts = m[1].split('\\');
+    return {
+      path: m[1], name: parts.at(-1), size: +m[2],
+      date: new Date(+m[3] / 1e4 - 11644473600000),
+      url: 'file:///' + parts[0] + '/' + parts.slice(1).map(p => encodeURIComponent(p.toWellFormed())).join('/')
+    };
+  }).filter(Boolean);
+}
+
+function update() {
+  const q = $('q').value.toLowerCase();
+  const from = $('from').value ? new Date($('from').value + 'T00:00') : null;
+  const to = $('to').value ? new Date($('to').value + 'T23:59:59.999') : null;
+  list = all.filter(x => x.path.toLowerCase().includes(q) && (!from || x.date >= from) && (!to || x.date <= to));
+  const order = $('sort').value;
+  if (order === 'rand') {
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+  } else {
+    list.sort({
+      new: (a, b) => b.date - a.date,
+      old: (a, b) => a.date - b.date,
+      name: (a, b) => a.name.localeCompare(b.name),
+      size: (a, b) => b.size - a.size
+    }[order]);
+  }
+  page = 0;
+  render();
+}
+
+function render() {
+  const pages = Math.max(1, Math.ceil(list.length / PAGE));
+  $('grid').replaceChildren(...list.slice(page * PAGE, (page + 1) * PAGE).map((x, i) => {
+    const card = document.createElement('button');
+    card.className = 'item';
+    const img = Object.assign(new Image(), { loading: 'lazy', src: x.url, alt: '' });
+    const name = Object.assign(document.createElement('span'), { className: 'name', textContent: x.name, title: x.path });
+    const date = Object.assign(document.createElement('span'), { className: 'date', textContent: x.date.toLocaleDateString() });
+    card.append(img, name, date);
+    card.onclick = () => { show(page * PAGE + i); $('view').showModal(); };
+    return card;
+  }));
+  if (!list.length) $('grid').textContent = 'No pictures match. Change the search or dates, or choose another file.';
+  $('info').textContent = `Page ${page + 1} of ${pages} (${list.length} pictures)`;
+  $('prev').disabled = page === 0;
+  $('next').disabled = page >= pages - 1;
+}
+
+function show(i) {
+  if (!list.length) return;
+  current = (i + list.length) % list.length;
+  $('big').src = list[current].url;
+  $('caption').textContent = list[current].path;
+}
+
+$('file').onchange = async e => {
+  if (!e.target.files[0]) return;
+  all = parse(await e.target.files[0].text());
+  update();
+};
+for (const id of ['q', 'from', 'to', 'sort']) $(id).oninput = update;
+$('shuffle').onclick = () => { $('sort').value = 'rand'; update(); };
+$('prev').onclick = () => { page--; render(); scrollTo(0, 0); };
+$('next').onclick = () => { page++; render(); scrollTo(0, 0); };
+$('back').onclick = () => show(current - 1);
+$('fwd').onclick = () => show(current + 1);
+$('close').onclick = () => $('view').close();
+$('view').onkeydown = e => {
+  if (e.key === 'ArrowLeft') show(current - 1);
+  if (e.key === 'ArrowRight') show(current + 1);
+};
+render();
+$('grid').textContent = 'Choose your .efu file to show the pictures.';
+</script>
+</body>
+</html>
