@@ -316,6 +316,20 @@ function refreshPrefix() {
     const nativeTitle = Object.getOwnPropertyDescriptor(Document.prototype, 'title');
     const readTitle = () => nativeTitle.get.call(document);
 
+
+function syncTitleGetter() {
+    const own = Object.getOwnPropertyDescriptor(document, 'title');
+    if (!own?.configurable || own.get === readTitle) return; // nothing to do
+
+    Object.defineProperty(document, 'title', {
+        configurable: true,
+        get: readTitle, // return the real <title> text
+        set: own.set    // keep the page's setter
+    });
+}
+
+
+ 
     // Edit the existing text node, so the page's own reference to it stays valid
     function writeTitle(value) {
         const node = document.querySelector('title')?.firstChild;
@@ -325,6 +339,7 @@ function refreshPrefix() {
 
     function updateTitle() {
         try {
+        syncTitleGetter();
             refreshTime();
             trackRun();
 
